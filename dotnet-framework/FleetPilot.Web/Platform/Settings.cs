@@ -22,6 +22,18 @@ namespace FleetPilot.Web.Platform
         public static string PanelAdminPassword => Get("PanelAdminPassword");
         public static int LoginsPerMinute => int.TryParse(Get("LoginsPerMinute"), out var n) ? n : 10;
 
+        public static string PhotosFolder
+        {
+            get
+            {
+                var folder = Get("PhotosFolder");
+                if (folder.Length == 0) folder = "~/App_Data/Photos";
+                return folder.StartsWith("~/", StringComparison.Ordinal)
+                    ? System.IO.Path.Combine(HttpRuntime.AppDomainAppPath, folder.Substring(2).Replace('/', System.IO.Path.DirectorySeparatorChar))
+                    : folder;
+            }
+        }
+
         /// <summary>Why this request may not be served with the current settings, or null when all is well.</summary>
         public static string Problem(HttpRequestBase request)
         {

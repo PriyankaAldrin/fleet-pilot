@@ -88,7 +88,9 @@ public sealed class DriverService(
         var driver = await Load(id, ct);
         if (await shifts.Query().AnyAsync(s => s.DriverId == id && s.Status == ShiftStatus.Active, ct))
             throw new BusinessRuleException("This driver has an active shift. End it before deleting the driver.");
-        users.Remove(driver.User); // soft delete keeps the shift history for reports
+        // Kept for the reports. Not users.Remove: that would also delete the driver's row, which the shifts refer to.
+        driver.User.IsDeleted = true;
+        driver.User.DeletedAt = DateTime.UtcNow;
         await uow.SaveChangesAsync(ct);
     }
 

@@ -80,6 +80,26 @@ public class AdminAndFleetServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Driver_with_past_shifts_can_be_deleted_and_stays_in_reports()
+    {
+        _t.CurrentUser.SignIn(_t.AddAdmin());
+        var d = _t.AddDriver();
+        var v = _t.AddVehicle();
+        _t.Db.Shifts.Add(new Shift
+        {
+            ClientId = Guid.NewGuid(), DriverId = d.UserId, VehicleId = v.Id, StartTime = DateTime.UtcNow.AddHours(-2),
+            EndTime = DateTime.UtcNow, StartKm = 1, EndKm = 2, Status = ShiftStatus.Completed,
+        });
+        await _t.Db.SaveChangesAsync();
+        _t.Db.ChangeTracker.Clear();
+
+        await _t.Drivers().DeleteAsync(d.UserId);
+
+        (await _t.Db.Drivers.AsNoTracking().CountAsync(x => x.UserId == d.UserId)).Should().Be(1);
+        (await _t.Db.Users.AsNoTracking().SingleAsync(x => x.Id == d.UserId)).IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Driver_search_and_paging()
     {
         _t.CurrentUser.SignIn(_t.AddAdmin());

@@ -37,7 +37,25 @@ The site creates the `FleetPilotMaster` database and its tables on first use. On
    Keep a copy of `EncryptionKey`.
 4. In **IIS Manager**, right-click **Sites**, **Add Website**: pick the folder, a name and a port or host name.
 5. In **Application Pools**, the site's pool must be **.NET CLR v4.0** and **Integrated**.
-6. Select the site and choose **Browse**.
+6. In File Explorer, right-click the site's `App_Data` folder, **Properties**, **Security**, **Edit**, **Add**, type
+   `IIS AppPool\` followed by the pool's name, and tick **Modify**. Odometer photos are saved there.
+7. Select the site and choose **Browse**.
+
+When you publish a new version, keep the server's `Web.config` and `App_Data` (the photos).
 
 Use HTTPS before other people sign in. If the page says the panel can't open yet, it lists what to check.
 Changing `EncryptionKey` later means entering every client's database password again.
+
+## Connect the dispatch system and the phone app
+
+- **Dispatch system:** open the client in the panel, choose **Create new key**, and send bookings as shown on the site's
+  **API** page. [docs/DISPATCH_INTEGRATION.md](https://github.com/PriyankaAldrin/fleet-pilot/blob/claude/project-thread-p9wcfl/docs/DISPATCH_INTEGRATION.md)
+  has a C# class to copy.
+- **Phone app:** the addresses and answers are the same as in the .NET 8 version, so the app only needs this site's address.
+  Use the IIS site with your own keys: with the sample keys, the site refuses other devices.
+- Each admin adds drivers in the app. A driver's **dispatch code** must match the code your dispatch system sends.
+
+If something goes wrong in the API, the reason is in `App_Data/Logs`.
+
+Not included, compared with the .NET 8 version: reading odometer photos on the server and keeping photos in Azure
+storage. Both were optional and off.

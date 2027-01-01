@@ -12,6 +12,7 @@ To connect a dispatch system, see [docs/DISPATCH_INTEGRATION.md](docs/DISPATCH_I
 | Part | Folder | Stack |
 | --- | --- | --- |
 | API | `backend/` | ASP.NET Core 8, EF Core 8 on SQL Server, JWT + refresh tokens, Serilog, Swagger |
+| Website and API for classic IIS | `dotnet-framework/` | ASP.NET MVC 5 and Web API 2 on .NET Framework 4.8, same API and tables. Start with [START_HERE.md](dotnet-framework/START_HERE.md) |
 | App | `mobile/` | Flutter (Android and iOS), Riverpod, Dio, go_router, Google ML Kit, English and Arabic |
 
 ---
