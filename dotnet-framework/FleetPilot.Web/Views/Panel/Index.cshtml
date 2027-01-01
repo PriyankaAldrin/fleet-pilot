@@ -1,0 +1,30 @@
+@using System.Collections.Generic
+@model List<Client>
+@{ ViewBag.Title = "Clients"; }
+<section>
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+        <h1>Clients</h1>
+        <a class="btn" href="/panel/clients/0">Add client</a>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p>No clients yet. Add the first one and connect it to its SQL Server database.</p>
+    }
+    else
+    {
+        <div class="scroll"><table>
+            <thead><tr><th>Name</th><th>Code for the app</th><th>Status</th><th>Dispatch key</th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><a href="/panel/clients/@c.Id">@c.Name</a></td>
+                    <td><code>@c.Code</code></td>
+                    <td>@(!c.IsActive ? "Turned off" : c.TablesReadyAt == null ? "Needs tables" : "Ready")</td>
+                    <td>@(c.ApiKeyHash == null ? "Not created" : "Created")</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>

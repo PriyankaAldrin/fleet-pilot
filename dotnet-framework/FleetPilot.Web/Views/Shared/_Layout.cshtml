@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title - Fleet Pilot</title>
+    <link rel="stylesheet" href="/Content/site.css" />
+</head>
+<body>
+    <header>
+        <nav>
+            <a class="name" href="/">Fleet Pilot</a>
+            <a href="/">Home</a>
+            <a href="/panel">Clients</a>
+            <a href="/help">API</a>
+            <span class="gap"></span>
+            @if (User.Identity.IsAuthenticated)
+            {
+                <a href="/panel/password">Change password</a>
+                <form method="post" action="/panel/signout">@Html.AntiForgeryToken()<button>Sign out</button></form>
+            }
+            else
+            {
+                <a href="/panel/login">Sign in</a>
+            }
+        </nav>
+    </header>
+    <main>
+        @if (ViewBag.Ok != null) { <div class="msg" role="status">@ViewBag.Ok</div> }
+        @if (ViewBag.Error != null) { <div class="msg error" role="alert">@ViewBag.Error</div> }
+        @RenderBody()
+    </main>
+    <footer>&copy; @DateTime.UtcNow.Year Fleet Pilot</footer>
+</body>
+</html>

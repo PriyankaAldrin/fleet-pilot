@@ -1,0 +1,72 @@
+@model FleetPilot.Web.Controllers.ClientPage
+@{
+    var c = Model.Client;
+    var title = c == null ? "Add client" : c.Name;
+    ViewBag.Title = title;
+}
+<p><a href="/panel">Back to clients</a></p>
+<h1>@title</h1>
+@if (Model.NewKey != null)
+{
+    <div class="msg" role="status">
+        <p><strong>Copy this key now. It is not shown again.</strong></p>
+        <code>@Model.NewKey</code>
+    </div>
+}
+
+<section>
+    <h2>@(c == null ? "Client and database" : "1. Client and database")</h2>
+    <form method="post" action="/panel/clients/@(c == null ? 0 : c.Id)/save" autocomplete="off">@Html.AntiForgeryToken()
+        <div class="grid">
+            <label>Client name <input name="Name" value="@Model.Form.Name" required maxlength="150" /></label>
+            <label>Client code <input name="Code" value="@Model.Form.Code" required maxlength="39" placeholder="royal-limo" /></label>
+            <label>Time zone <input name="TimeZone" value="@Model.Form.TimeZone" required /></label>
+            <label>SQL Server <input name="Server" value="@Model.Form.Server" required placeholder="tcp:name.database.windows.net,1433" /></label>
+            <label>Database <input name="Database" value="@Model.Form.Database" required /></label>
+            <label>Database user <input name="DbUser" value="@Model.Form.DbUser" required /></label>
+            <label>Database password <input name="DbPassword" type="password" autocomplete="new-password" required="@(c == null)" placeholder="@(c == null ? "" : "Leave blank to keep the saved one")" /></label>
+        </div>
+        <label class="check"><input type="checkbox" name="Encrypt" value="true" checked="@Model.Form.Encrypt" />
+            Encrypt the connection (recommended; turn off only for an old SQL Server that refuses it)</label>
+        <label class="check"><input type="checkbox" name="TrustServerCertificate" value="true" checked="@Model.Form.TrustServerCertificate" />
+            Trust the server's certificate (needed for most servers that are not in Azure)</label>
+        <p class="muted">Drivers and admins type the client code when they sign in. The connection is stored encrypted.</p>
+        <button class="btn">Save</button>
+    </form>
+    @if (c != null)
+    {
+        <form method="post" action="/panel/clients/@(c == null ? 0 : c.Id)/test" style="margin-top:12px">@Html.AntiForgeryToken()<button class="btn plain">Test connection</button></form>
+    }
+</section>
+
+@if (c != null)
+{
+    <section>
+        <h2>2. Tables</h2>
+        <p>@(c.TablesReadyAt != null ? "Ready. Last set up " + c.TablesReadyAt.Value.ToString("yyyy-MM-dd HH:mm") + " UTC. Run it again after an update." : "Not set up yet. Sign in does not work until this is done.")</p>
+        <p class="muted">Adds the app's tables to this database in a separate <code>fleetpilot</code> schema. The client's existing tables are not changed.</p>
+        <form method="post" action="/panel/clients/@(c == null ? 0 : c.Id)/setup" autocomplete="off">@Html.AntiForgeryToken()
+            @if (c.TablesReadyAt == null)
+            {
+                <p>The client's first admin for the mobile app:</p>
+                <div class="grid">
+                    <label>Name <input name="adminName" value="@Model.AdminName" /></label>
+                    <label>Email <input name="adminEmail" type="email" value="@Model.AdminEmail" /></label>
+                    <label>Password <input name="adminPassword" type="password" autocomplete="new-password" /></label>
+                </div>
+            }
+            <button class="btn">@(c.TablesReadyAt == null ? "Set up tables" : "Update tables")</button>
+        </form>
+    </section>
+    <section>
+        <h2>3. Dispatch key</h2>
+        <p>@(c.ApiKeyCreatedAt != null ? "Created " + c.ApiKeyCreatedAt.Value.ToString("yyyy-MM-dd HH:mm") + " UTC. Creating a new one stops the old one." : "The dispatch system needs a key to send bookings for this client.")</p>
+        <form method="post" action="/panel/clients/@(c == null ? 0 : c.Id)/key">@Html.AntiForgeryToken()<button class="btn plain">Create new key</button></form>
+    </section>
+    <section>
+        <h2>@(c.IsActive ? "Turn off this client" : "Turn on this client")</h2>
+        <p>@(c.IsActive ? "Nobody from this client can sign in and its bookings are refused. No data is deleted." : "This client is turned off.")</p>
+        <form method="post" action="/panel/clients/@(c == null ? 0 : c.Id)/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@(c.IsActive ? "false" : "true")" />
+            <button class="btn plain">@(c.IsActive ? "Turn off" : "Turn on")</button></form>
+    </section>
+}
