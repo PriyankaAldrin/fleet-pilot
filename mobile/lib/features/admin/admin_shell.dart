@@ -12,7 +12,7 @@ class AdminShell extends ConsumerWidget {
   final Widget child;
   final String location;
 
-  static const _paths = ['/admin', '/admin/shifts', '/admin/drivers', '/admin/vehicles', '/admin/admins', '/admin/reports'];
+  static const _paths = ['/admin', '/admin/bookings', '/admin/shifts', '/admin/drivers', '/admin/vehicles', '/admin/admins', '/admin/reports'];
 
   int _index() {
     for (var i = _paths.length - 1; i > 0; i--) {
@@ -27,6 +27,7 @@ class AdminShell extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final items = [
       (Icons.dashboard_outlined, l.dashboard),
+      (Icons.event_note_outlined, l.rides),
       (Icons.receipt_long_outlined, l.shifts),
       (Icons.badge_outlined, l.drivers),
       (Icons.directions_car_outlined, l.vehicles),

@@ -1,9 +1,13 @@
 # Fleet Pilot
 
-Daily shift tracking for limousine drivers. Drivers pick a vehicle, photograph the odometer at
+Driver app for limousine companies that use a dispatch system, for many client companies at once.
+The dispatch system sends bookings, and drivers accept and finish them in the app. Drivers pick a vehicle, photograph the odometer at
 the start and end of each shift, and the app records times, km and location. Admins manage
 admins, drivers and vehicles, review suspicious readings, and run reports per driver and per
 vehicle with PDF and Excel export.
+
+Each client company is added in a web panel at `/panel` and connected to its own SQL Server database.
+To connect a dispatch system, see [docs/DISPATCH_INTEGRATION.md](docs/DISPATCH_INTEGRATION.md).
 
 | Part | Folder | Stack |
 | --- | --- | --- |
@@ -60,15 +64,16 @@ variables (use `__` for nesting, e.g. `ConnectionStrings__Default`).
 
 | Setting | What to put |
 | --- | --- |
-| `ConnectionStrings:Default` | Your SQL Server, e.g. `Server=sql01;Database=FleetPilot;User Id=fleet;Password=...;TrustServerCertificate=True` |
+| `ConnectionStrings:Master` | The panel's own database, e.g. `Server=sql01;Database=FleetPilotMaster;User Id=fleet;Password=...;TrustServerCertificate=True` |
+| `Master:EncryptionKey` | A random string of at least 32 characters that encrypts the clients' connection details. Keep a copy: without it they have to be entered again. |
 | `Jwt:SigningKey` | A random string of at least 32 characters. The API refuses to start without it. |
-| `SeedAdmin:Email`, `SeedAdmin:Password` | The first admin, created on startup only when no admin exists. Change the password after signing in. |
-| `Company:TimeZone` | Used for "today" and report dates. Default `Asia/Dubai`. Any IANA or Windows id works. |
+| `PanelAdmin:Email`, `PanelAdmin:Password` | The first panel sign in, created on startup only when there is none. Change the password after signing in. |
 | `Storage:Provider` | `Local` (default, saves under `App_Data/photos`) or `AzureBlob` (set `AzureConnectionString`). |
 | `Ocr:Provider` | `None` (default) or `Azure` (set `AzureEndpoint` and `AzureKey` of an Azure AI Vision resource). |
 | `OdometerRules:*` | Thresholds for flagging, see above. |
 | `Swagger:Enabled` | `true` to expose `/swagger` outside Development. |
-| `Database:MigrateOnStartup` | `true` applies migrations at startup. Set `false` if you prefer to run them yourself. |
+| `RateLimit:LoginsPerMinute` | Sign ins and token refreshes allowed per minute from one address. Default 10. |
+| `Database:MigrateOnStartup` | `true` updates the master database at startup. Set `false` if you prefer to run them yourself. |
 
 Generate a signing key:
 
@@ -76,27 +81,32 @@ Generate a signing key:
 openssl rand -base64 48
 ```
 
-### Create the database
+### Create the databases
 
-Either let the API migrate on startup (default), or run the migration yourself:
+- **Master**: created on startup, or run `backend/database/1-Master.sql`.
+- **Each client's**: must already exist. Add the client in `/panel` and press **Set up tables**, or run
+  `backend/database/2-Client.sql` first. The app's tables go in a `fleetpilot` schema, so they can sit
+  in the client's existing dispatch database.
+
+After changing an entity, add a migration and refresh the script:
 
 ```bash
 cd backend
 dotnet tool restore
-dotnet ef database update --project src/FleetPilot.Api
-# or produce a SQL script for your DBA:
-dotnet ef migrations script --idempotent --project src/FleetPilot.Api -o fleetpilot.sql
+dotnet ef migrations add NAME --project src/FleetPilot.Api --context AppDbContext -o Data/Migrations
+dotnet ef migrations script --idempotent --project src/FleetPilot.Api --context AppDbContext -o database/2-Client.sql
+# the same for the master database: --context PlatformDbContext -o Platform/Migrations, database/1-Master.sql
 ```
 
 ### Run
 
 ```bash
 cd backend/src/FleetPilot.Api
-dotnet run            # http://0.0.0.0:5080, Swagger at http://localhost:5080/swagger
+dotnet run            # http://0.0.0.0:5080, panel at http://localhost:5080/panel, Swagger at /swagger
 ```
 
 `appsettings.Development.json` points at a local SQL Server (`localhost,1433`, user `sa`) and seeds
-`admin@fleetpilot.local` / `ChangeMe123!`. To try it without installing SQL Server:
+the panel sign in `owner@fleetpilot.local` / `ChangeMe123!`. To try it without installing SQL Server:
 
 ```bash
 docker run -d -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Your_strong_password1' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
@@ -109,7 +119,7 @@ Health check: `GET /health`.
 Publish with `dotnet publish -c Release` and host on IIS, a Windows service, Linux + systemd, or a
 container. For IIS with Azure SQL there is a step by step guide in
 [docs/DEPLOY_IIS_AZURE_SQL.md](docs/DEPLOY_IIS_AZURE_SQL.md), a ready `web.config`, a settings
-template (`appsettings.Production.example.json`) and a SQL script (`backend/database/FleetPilot.sql`)
+template (`appsettings.Production.example.json`) and SQL scripts (`backend/database`)
 for DBAs who prefer to create the tables themselves. Serve it over **HTTPS** in production: passwords, tokens and photos travel over it. Make sure the
 photo folder (`Storage:LocalPath`) is on persistent disk and backed up, or use Azure Blob.
 
@@ -120,10 +130,10 @@ cd backend
 dotnet test
 ```
 
-59 tests: odometer parsing, flag rules, shift rules (one active shift, end ≥ start, idempotent
+Covers odometer parsing, flag rules, shift rules (one active shift, end ≥ start, idempotent
 offline sync, offline timestamps), admin rules (no self delete, last admin, soft delete, audit
 log without password hashes), auth (refresh rotation and reuse detection), reports (time zone,
-totals, PDF/Excel), and an HTTP test of the whole driver day through the real pipeline.
+totals, PDF/Excel), bookings, and HTTP tests of the whole driver day, of two clients kept apart, and of the panel sign in.
 
 ---
 
@@ -176,8 +186,12 @@ flutter test
 ### Screens
 
 **Driver**
-- Sign in. The session is kept on the phone (secure storage) and refreshed automatically.
+- Sign in with the client code, email and password. Without an active shift, the app then asks for the
+  vehicle and the odometer. The session is kept on the phone (secure storage) and refreshed automatically.
 - *My shift*: start a shift, or see the active one (vehicle, start time, elapsed time, start km).
+- *My rides*: bookings from dispatch, with Accept and Finish. Checked every 20 seconds while the app is
+  open. There are no notifications while it is closed.
+- *Sign out*: on a shift, the closing odometer comes first and ends the shift.
 - *Select vehicle*: only active vehicles that nobody else is using.
 - *Odometer*: camera photo → ML Kit reading → confirm or correct → GPS is attached.
 - *Shift history*.
@@ -189,6 +203,7 @@ flutter test
 **Admin** (same app, shown to admin accounts)
 - *Dashboard*: active shifts now, shifts and km today, flagged readings awaiting review, active
   drivers and vehicles.
+- *Rides*: every booking with its driver, status and vehicle.
 - *Shifts*: filter by all, needs review, active, completed; search by driver or plate. Open a shift
   to see both photos next to the phone and server readings, correct km, add review notes, or end a
   shift a driver forgot to close.
@@ -211,6 +226,9 @@ All routes are under `/api/v1`. Full details in Swagger.
 | GET | `/auth/me` · POST `/auth/change-password` | signed in |
 | GET/POST/PUT/DELETE | `/admins`, `/drivers`, `/vehicles` (`?search=&page=&pageSize=&isActive=`) | admin |
 | GET | `/vehicles/available` | signed in |
+| POST | `/dispatch/bookings`, `/dispatch/bookings/cancel` · GET `/dispatch/bookings` | dispatch system (`X-Api-Key`) |
+| GET | `/bookings` (`?status&driverId&open&search`) | admin: all, driver: own |
+| POST | `/bookings/{id}/accept`, `/bookings/{id}/finish` | the booking's driver |
 | GET | `/shifts/active` | driver |
 | POST | `/shifts/start` (multipart: `clientId, vehicleId, startKm, ocrKm, ocrConfidence, latitude, longitude, capturedAt, recordedOffline, notes, photo`) | driver |
 | POST | `/shifts/{id}/end` (multipart: `endKm, ocrKm, ...photo`) | the shift's driver, or admin |
@@ -251,6 +269,8 @@ backend/
     Repositories/       generic repository + unit of work over EF Core
     Data/               DbContext (soft delete, audit), migrations, seeding
     Domain/             entities
+    Platform/           clients, master database, choosing the client for each request
+    Pages/Panel/        the client panel
     Dtos/  Validators/  request/response models and FluentValidation rules
     Infrastructure/     OCR (Azure), photo storage (local/Azure Blob), PDF/Excel export
     Middleware/         validation filter, problem details
@@ -259,6 +279,7 @@ mobile/
   lib/core/             config, API client (token refresh), models, router
   lib/features/auth/    sign in, session
   lib/features/driver/  shift flow, offline sync
+  lib/features/bookings/ rides from dispatch
   lib/features/odometer/ camera + ML Kit + confirm screen, digit parser
   lib/features/admin/   dashboard, CRUD, shift review, reports
   lib/l10n/             English and Arabic strings

@@ -138,5 +138,21 @@
   "avgKmPerShift": "متوسط كم / وردية",
   "avgHoursPerShift": "متوسط الساعات / وردية",
   "avgKmPerHour": "متوسط كم / ساعة",
-  "pickDriverOrVehicle": "اختر سائقًا أو مركبة"
+  "pickDriverOrVehicle": "اختر سائقًا أو مركبة",
+  "clientCode": "رمز العميل",
+  "rides": "الرحلات",
+  "myRides": "رحلاتي",
+  "noRides": "لا توجد رحلات الآن",
+  "newRideReceived": "لديك رحلة جديدة",
+  "rideNew": "جديدة",
+  "rideAccepted": "مقبولة",
+  "rideFinished": "منتهية",
+  "rideCancelled": "ملغاة",
+  "acceptRide": "قبول الرحلة",
+  "finishRide": "إنهاء الرحلة",
+  "finishRideConfirm": "هل انتهت هذه الرحلة؟",
+  "odometerSignOutTitle": "العداد قبل تسجيل الخروج",
+  "signOutAfterSync": "تم حفظ قراءة العداد على هذا الهاتف. سجّل الخروج مرة أخرى بعد إرسالها.",
+  "dispatchCode": "رمز السائق في نظام الحجز (اختياري)",
+  "dispatchCodeHint": "معرّف هذا السائق في نظام الحجز"
 }

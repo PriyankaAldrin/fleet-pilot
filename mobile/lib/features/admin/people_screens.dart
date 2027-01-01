@@ -75,6 +75,7 @@ class _DriverFormScreenState extends ConsumerState<DriverFormScreen> {
   late final _email = TextEditingController(text: widget.driver?.email);
   late final _phone = TextEditingController(text: widget.driver?.phone);
   late final _license = TextEditingController(text: widget.driver?.licenseNo);
+  late final _dispatchCode = TextEditingController(text: widget.driver?.dispatchCode);
   final _password = TextEditingController();
   late DateTime? _expiry = widget.driver?.licenseExpiry;
   late bool _active = widget.driver?.isActive ?? true;
@@ -92,6 +93,7 @@ class _DriverFormScreenState extends ConsumerState<DriverFormScreen> {
         'email': _email.text.trim(),
         'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
         'licenseNo': _license.text.trim(),
+        'dispatchCode': _dispatchCode.text.trim().isEmpty ? null : _dispatchCode.text.trim(),
         'licenseExpiry': _expiry?.toIso8601String().substring(0, 10),
         'isActive': _active,
         if (_isNew) 'password': _password.text else 'newPassword': _password.text.isEmpty ? null : _password.text,
@@ -132,6 +134,7 @@ class _DriverFormScreenState extends ConsumerState<DriverFormScreen> {
           fields.text(_email, l.email, field: 'email', required: true, keyboard: TextInputType.emailAddress, validate: fields.email),
           fields.text(_phone, l.phone, field: 'phone', keyboard: TextInputType.phone),
           fields.text(_license, l.licenseNo, field: 'licenseNo', required: true),
+          fields.text(_dispatchCode, l.dispatchCode, field: 'dispatchCode', helper: l.dispatchCodeHint),
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: OutlinedButton.icon(

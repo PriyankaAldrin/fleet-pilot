@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(_app(const Locale('en')));
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pump();
-    expect(find.text('Required'), findsNWidgets(2));
+    expect(find.text('Required'), findsNWidgets(3));
   });
 
   testWidgets('login is right to left in Arabic', (tester) async {

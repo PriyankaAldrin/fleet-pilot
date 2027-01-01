@@ -460,4 +460,53 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pickDriverOrVehicle => 'اختر سائقًا أو مركبة';
+
+  @override
+  String get clientCode => 'رمز العميل';
+
+  @override
+  String get rides => 'الرحلات';
+
+  @override
+  String get myRides => 'رحلاتي';
+
+  @override
+  String get noRides => 'لا توجد رحلات الآن';
+
+  @override
+  String get newRideReceived => 'لديك رحلة جديدة';
+
+  @override
+  String get rideNew => 'جديدة';
+
+  @override
+  String get rideAccepted => 'مقبولة';
+
+  @override
+  String get rideFinished => 'منتهية';
+
+  @override
+  String get rideCancelled => 'ملغاة';
+
+  @override
+  String get acceptRide => 'قبول الرحلة';
+
+  @override
+  String get finishRide => 'إنهاء الرحلة';
+
+  @override
+  String get finishRideConfirm => 'هل انتهت هذه الرحلة؟';
+
+  @override
+  String get odometerSignOutTitle => 'العداد قبل تسجيل الخروج';
+
+  @override
+  String get signOutAfterSync =>
+      'تم حفظ قراءة العداد على هذا الهاتف. سجّل الخروج مرة أخرى بعد إرسالها.';
+
+  @override
+  String get dispatchCode => 'رمز السائق في نظام الحجز (اختياري)';
+
+  @override
+  String get dispatchCodeHint => 'معرّف هذا السائق في نظام الحجز';
 }

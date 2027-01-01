@@ -460,4 +460,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickDriverOrVehicle => 'Pick a driver or vehicle';
+
+  @override
+  String get clientCode => 'Client code';
+
+  @override
+  String get rides => 'Rides';
+
+  @override
+  String get myRides => 'My rides';
+
+  @override
+  String get noRides => 'No rides right now';
+
+  @override
+  String get newRideReceived => 'You have a new ride';
+
+  @override
+  String get rideNew => 'New';
+
+  @override
+  String get rideAccepted => 'Accepted';
+
+  @override
+  String get rideFinished => 'Finished';
+
+  @override
+  String get rideCancelled => 'Cancelled';
+
+  @override
+  String get acceptRide => 'Accept ride';
+
+  @override
+  String get finishRide => 'Finish ride';
+
+  @override
+  String get finishRideConfirm => 'Is this ride finished?';
+
+  @override
+  String get odometerSignOutTitle => 'Odometer before sign out';
+
+  @override
+  String get signOutAfterSync =>
+      'Your odometer reading is saved on this phone. Sign out again once it has been sent.';
+
+  @override
+  String get dispatchCode => 'Dispatch code (optional)';
+
+  @override
+  String get dispatchCodeHint => 'This driver\'s id in the dispatch system';
 }

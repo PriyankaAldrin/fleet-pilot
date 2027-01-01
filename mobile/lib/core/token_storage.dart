@@ -15,6 +15,7 @@ class TokenStorage {
   static const _kAccess = 'access_token';
   static const _kRefresh = 'refresh_token';
   static const _kUser = 'user';
+  static const _kClient = 'client_code';
 
   Future<String?> accessToken() async => _access ??= await _s.read(key: _kAccess);
   Future<String?> refreshToken() => _s.read(key: _kRefresh);
@@ -31,6 +32,10 @@ class TokenStorage {
     final raw = await _s.read(key: _kUser);
     return raw == null ? null : AppUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
+
+  /// Remembered after signing out, so it is only typed once per phone.
+  Future<String?> clientCode() => _s.read(key: _kClient);
+  Future<void> saveClientCode(String code) => _s.write(key: _kClient, value: code);
 
   Future<void> clear() async {
     _access = null;

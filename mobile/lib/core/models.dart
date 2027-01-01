@@ -135,6 +135,7 @@ class Driver {
     this.phone,
     required this.licenseNo,
     this.licenseExpiry,
+    this.dispatchCode,
     required this.isActive,
   });
 
@@ -144,6 +145,9 @@ class Driver {
   final String? phone;
   final String licenseNo;
   final DateTime? licenseExpiry;
+
+  /// The driver's code in the dispatch system.
+  final String? dispatchCode;
   final bool isActive;
 
   factory Driver.fromJson(Map<String, dynamic> j) => Driver(
@@ -153,6 +157,7 @@ class Driver {
         phone: j['phone'] as String?,
         licenseNo: j['licenseNo'] as String,
         licenseExpiry: j['licenseExpiry'] == null ? null : DateTime.parse(j['licenseExpiry'] as String),
+        dispatchCode: j['dispatchCode'] as String?,
         isActive: j['isActive'] as bool,
       );
 }
@@ -282,6 +287,60 @@ class Shift {
         flagReasons: ((j['flagReasons'] as List?) ?? const []).cast<String>(),
         reviewedAt: _date(j['reviewedAt']),
         reviewNotes: j['reviewNotes'] as String?,
+      );
+}
+
+enum BookingStatus { assigned, accepted, completed, cancelled }
+
+/// A ride sent by the dispatch system.
+class Booking {
+  Booking({
+    required this.id,
+    required this.reference,
+    required this.driverName,
+    required this.pickupTime,
+    required this.pickupLocation,
+    this.dropoffLocation,
+    this.passengerName,
+    this.passengerPhone,
+    this.passengers,
+    this.notes,
+    required this.status,
+    this.acceptedAt,
+    this.completedAt,
+    this.vehiclePlateNo,
+  });
+
+  final int id;
+  final String reference;
+  final String driverName;
+  final DateTime pickupTime;
+  final String pickupLocation;
+  final String? dropoffLocation;
+  final String? passengerName;
+  final String? passengerPhone;
+  final int? passengers;
+  final String? notes;
+  final BookingStatus status;
+  final DateTime? acceptedAt;
+  final DateTime? completedAt;
+  final String? vehiclePlateNo;
+
+  factory Booking.fromJson(Map<String, dynamic> j) => Booking(
+        id: j['id'] as int,
+        reference: j['reference'] as String,
+        driverName: j['driverName'] as String,
+        pickupTime: _date(j['pickupTime'])!,
+        pickupLocation: j['pickupLocation'] as String,
+        dropoffLocation: j['dropoffLocation'] as String?,
+        passengerName: j['passengerName'] as String?,
+        passengerPhone: j['passengerPhone'] as String?,
+        passengers: j['passengers'] as int?,
+        notes: j['notes'] as String?,
+        status: BookingStatus.values.byName((j['status'] as String).toLowerCase()),
+        acceptedAt: _date(j['acceptedAt']),
+        completedAt: _date(j['completedAt']),
+        vehiclePlateNo: j['vehiclePlateNo'] as String?,
       );
 }
 

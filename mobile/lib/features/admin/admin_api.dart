@@ -59,6 +59,10 @@ class AdminApi {
       id == null ? _send('POST', '/vehicles', body) : _send('PUT', '/vehicles/$id', body);
   Future<void> deleteVehicle(int id) => _send('DELETE', '/vehicles/$id');
 
+  // Rides
+  Future<Paged<Booking>> bookings(int page, String search, {BookingStatus? status}) =>
+      _page('/bookings', page, search, Booking.fromJson, {'status': ?status?.name});
+
   // Shifts
   Future<Paged<Shift>> shifts(int page, String search, {String? status, bool? needsReview}) =>
       _page('/shifts', page, search, Shift.fromJson, {
