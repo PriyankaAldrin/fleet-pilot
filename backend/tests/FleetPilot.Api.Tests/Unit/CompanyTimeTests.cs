@@ -14,5 +14,5 @@ public class CompanyTimeTests
     [Fact]
     public void Unknown_id_gives_a_clear_error() =>
         FluentActions.Invoking(() => CompanyTime.Resolve("Mars/Olympus"))
-            .Should().Throw<InvalidOperationException>().WithMessage("*Company:TimeZone*");
+            .Should().Throw<InvalidOperationException>().WithMessage("*not a known time zone*");
 }

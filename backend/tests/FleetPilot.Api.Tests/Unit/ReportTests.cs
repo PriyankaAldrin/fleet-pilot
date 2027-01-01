@@ -79,7 +79,7 @@ public class ReportTests : IDisposable
         var d = _t.AddDriver();
         var v = _t.AddVehicle();
         AddShift(d, v, new DateTime(2026, 3, 1, 6, 0, 0, DateTimeKind.Utc), 5, 1000, 120);
-        var exporter = new ReportExporter(Microsoft.Extensions.Options.Options.Create(new CompanyOptions()));
+        var exporter = new ReportExporter(TestDb.NewClient());
         var q = new ReportQuery(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31));
 
         var pdf = exporter.ToPdf(await _t.Reports().DriverReportAsync(d.UserId, q));

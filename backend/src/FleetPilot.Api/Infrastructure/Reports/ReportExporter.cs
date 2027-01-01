@@ -1,7 +1,6 @@
 using ClosedXML.Excel;
 using FleetPilot.Api.Dtos;
-using FleetPilot.Api.Options;
-using Microsoft.Extensions.Options;
+using FleetPilot.Api.Platform;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -18,11 +17,11 @@ public interface IReportExporter
     ExportedFile ToExcel(SummaryReport report);
 }
 
-public sealed class ReportExporter(IOptions<CompanyOptions> company) : IReportExporter
+public sealed class ReportExporter(ICurrentClient client) : IReportExporter
 {
     private const string Pdf = "application/pdf";
     private const string Xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    private readonly string _company = company.Value.Name;
+    private readonly string _company = client.Require().Name;
 
     // ---------- single driver / vehicle ----------
 

@@ -1,0 +1,12 @@
+@page "/panel/login"
+@model FleetPilot.Api.Pages.Panel.LoginModel
+@{ ViewData["Title"] = "Sign in"; }
+<section style="max-width:420px;margin:40px auto">
+    <h1>Sign in</h1>
+    @if (Model.Error is not null) { <div class="msg error" role="alert">@Model.Error</div> }
+    <form method="post">
+        <label>Email <input name="email" type="email" value="@Model.Email" required autocomplete="username" /></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="btn">Sign in</button>
+    </form>
+</section>

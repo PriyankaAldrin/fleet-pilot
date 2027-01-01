@@ -19,7 +19,7 @@ public static class Mappings
     public static AdminDto ToAdminDto(this User u) => AdminCompiled(u);
 
     public static readonly Expression<Func<Driver, DriverDto>> DriverProjection =
-        d => new DriverDto(d.UserId, d.User.Name, d.User.Email, d.User.Phone, d.LicenseNo, d.LicenseExpiry, d.User.IsActive, d.User.CreatedAt);
+        d => new DriverDto(d.UserId, d.User.Name, d.User.Email, d.User.Phone, d.LicenseNo, d.LicenseExpiry, d.User.IsActive, d.User.CreatedAt, d.DispatchCode);
 
     private static readonly Func<Driver, DriverDto> DriverCompiled = DriverProjection.Compile();
     public static DriverDto ToDto(this Driver d) => DriverCompiled(d);
@@ -64,6 +64,12 @@ public static class Mappings
         SplitReasons(s.FlagReasons),
         s.ReviewedAt,
         s.ReviewNotes);
+
+    /// <summary>Requires Driver.User and, when set, Shift.Vehicle to be loaded.</summary>
+    public static BookingDto ToDto(this Booking b) => new(
+        b.Id, b.Reference, b.DriverId, b.Driver.User.Name, b.PickupTime, b.PickupLocation, b.DropoffLocation,
+        b.PassengerName, b.PassengerPhone, b.Passengers, b.Notes, b.Status,
+        b.AssignedAt, b.AcceptedAt, b.CompletedAt, b.CancelledAt, b.ShiftId, b.Shift?.Vehicle.PlateNo, b.UpdatedAt);
 
     public static List<ShiftDto> ToDtos(this IEnumerable<Shift> shifts) => shifts.Select(ToDto).ToList();
 

@@ -4,6 +4,7 @@ using FleetPilot.Api.Dtos;
 using FleetPilot.Api.Infrastructure.Ocr;
 using FleetPilot.Api.Infrastructure.Storage;
 using FleetPilot.Api.Options;
+using FleetPilot.Api.Platform;
 using FleetPilot.Api.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -30,6 +31,7 @@ public sealed class ShiftService(
     IOcrService ocr,
     OdometerRules rules,
     ICurrentUser currentUser,
+    ICurrentClient currentClient,
     IClock clock,
     CompanyTime companyTime,
     IOptions<StorageOptions> storageOptions,
@@ -272,7 +274,7 @@ public sealed class ShiftService(
         var ext = photo.ContentType.Contains("png", StringComparison.OrdinalIgnoreCase) ? "png" : "jpg";
         string key;
         await using (var s = photo.OpenReadStream())
-            key = await storage.SaveAsync(s, photo.ContentType, $"{clientId:N}-{which}.{ext}", ct);
+            key = await storage.SaveAsync(s, photo.ContentType, $"{currentClient.Require().Code}/{clientId:N}-{which}.{ext}", ct);
 
         if (!ocr.IsEnabled) return (key, null);
         try

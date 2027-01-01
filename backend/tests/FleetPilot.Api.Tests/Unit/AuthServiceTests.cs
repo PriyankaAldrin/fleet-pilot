@@ -17,14 +17,14 @@ public class AuthServiceTests : IDisposable
     private AuthService Auth() => new(
         _t.Repo<User>(), _t.Repo<RefreshToken>(), _t.Uow, _t.Hasher,
         new TokenService(Microsoft.Extensions.Options.Options.Create(new JwtOptions { SigningKey = new string('k', 40) }), _t.Clock),
-        _t.CurrentUser, _t.Clock);
+        _t.CurrentUser, _t.Client, _t.Clock);
 
     [Fact]
     public async Task Login_with_correct_password()
     {
         var d = _t.AddDriver("driver@x.io");
 
-        var res = await Auth().LoginAsync(new LoginRequest(" Driver@X.io ", "Password1"));
+        var res = await Auth().LoginAsync(new LoginRequest("test", " Driver@X.io ", "Password1"));
 
         res.User.Id.Should().Be(d.UserId);
         res.User.Role.Should().Be(UserRole.Driver);
@@ -36,12 +36,12 @@ public class AuthServiceTests : IDisposable
     {
         var d = _t.AddDriver("driver@x.io");
 
-        var wrong = () => Auth().LoginAsync(new LoginRequest("driver@x.io", "nope"));
+        var wrong = () => Auth().LoginAsync(new LoginRequest("test", "driver@x.io", "nope"));
         await wrong.Should().ThrowAsync<UnauthorizedException>();
 
         d.User.IsActive = false;
         await _t.Db.SaveChangesAsync();
-        var disabled = () => Auth().LoginAsync(new LoginRequest("driver@x.io", "Password1"));
+        var disabled = () => Auth().LoginAsync(new LoginRequest("test", "driver@x.io", "Password1"));
         await disabled.Should().ThrowAsync<UnauthorizedException>().WithMessage("*disabled*");
     }
 
@@ -49,7 +49,7 @@ public class AuthServiceTests : IDisposable
     public async Task Refresh_rotates_and_reuse_ends_all_sessions()
     {
         _t.AddDriver("driver@x.io");
-        var login = await Auth().LoginAsync(new LoginRequest("driver@x.io", "Password1"));
+        var login = await Auth().LoginAsync(new LoginRequest("test", "driver@x.io", "Password1"));
 
         var refreshed = await Auth().RefreshAsync(login.RefreshToken);
         refreshed.RefreshToken.Should().NotBe(login.RefreshToken);
@@ -66,7 +66,7 @@ public class AuthServiceTests : IDisposable
     public async Task Expired_refresh_token_is_rejected()
     {
         _t.AddDriver("driver@x.io");
-        var login = await Auth().LoginAsync(new LoginRequest("driver@x.io", "Password1"));
+        var login = await Auth().LoginAsync(new LoginRequest("test", "driver@x.io", "Password1"));
         _t.Clock.Advance(TimeSpan.FromDays(31));
 
         var act = () => Auth().RefreshAsync(login.RefreshToken);

@@ -17,6 +17,7 @@ namespace FleetPilot.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("fleetpilot")
                 .HasAnnotation("ProductVersion", "8.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
@@ -64,13 +65,102 @@ namespace FleetPilot.Api.Data.Migrations
 
                     b.HasIndex("EntityType", "EntityId");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", "fleetpilot");
+                });
+
+            modelBuilder.Entity("FleetPilot.Api.Domain.Booking", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DriverId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("DropoffLocation")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PassengerName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PassengerPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("Passengers")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PickupLocation")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("PickupTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("ShiftId");
+
+                    b.HasIndex("UpdatedAt");
+
+                    b.HasIndex("DriverId", "Status");
+
+                    b.ToTable("Bookings", "fleetpilot");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.Driver", b =>
                 {
                     b.Property<int>("UserId")
                         .HasColumnType("int");
+
+                    b.Property<string>("DispatchCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateOnly?>("LicenseExpiry")
                         .HasColumnType("date");
@@ -82,7 +172,9 @@ namespace FleetPilot.Api.Data.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("Drivers");
+                    b.HasIndex("DispatchCode");
+
+                    b.ToTable("Drivers", "fleetpilot");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.RefreshToken", b =>
@@ -120,7 +212,7 @@ namespace FleetPilot.Api.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", "fleetpilot");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.Shift", b =>
@@ -244,7 +336,7 @@ namespace FleetPilot.Api.Data.Migrations
 
                     b.HasIndex("VehicleId", "StartTime");
 
-                    b.ToTable("Shifts");
+                    b.ToTable("Shifts", "fleetpilot");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.User", b =>
@@ -300,7 +392,7 @@ namespace FleetPilot.Api.Data.Migrations
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", "fleetpilot");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.Vehicle", b =>
@@ -357,7 +449,25 @@ namespace FleetPilot.Api.Data.Migrations
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.ToTable("Vehicles");
+                    b.ToTable("Vehicles", "fleetpilot");
+                });
+
+            modelBuilder.Entity("FleetPilot.Api.Domain.Booking", b =>
+                {
+                    b.HasOne("FleetPilot.Api.Domain.Driver", "Driver")
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FleetPilot.Api.Domain.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Driver");
+
+                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("FleetPilot.Api.Domain.Driver", b =>

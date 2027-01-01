@@ -1,6 +1,7 @@
 using FleetPilot.Api.Common;
 using FleetPilot.Api.Domain;
 using FleetPilot.Api.Dtos;
+using FleetPilot.Api.Platform;
 using FleetPilot.Api.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,9 +23,10 @@ public sealed class AuthService(
     IPasswordHasher hasher,
     ITokenService tokens,
     ICurrentUser currentUser,
+    ICurrentClient currentClient,
     IClock clock) : IAuthService
 {
-    private const string InvalidCredentials = "Email or password is incorrect.";
+    private const string InvalidCredentials = "Client code, email or password is incorrect.";
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
@@ -89,8 +91,9 @@ public sealed class AuthService(
 
     private async Task<AuthResponse> IssueAsync(User user, RefreshToken? replacing, CancellationToken ct)
     {
-        var (access, accessExp) = tokens.CreateAccessToken(user);
-        var (refresh, refreshHash, refreshExp) = tokens.CreateRefreshToken();
+        var clientId = currentClient.Require().Id;
+        var (access, accessExp) = tokens.CreateAccessToken(user, clientId);
+        var (refresh, refreshHash, refreshExp) = tokens.CreateRefreshToken(clientId);
         var entity = new RefreshToken
         {
             UserId = user.Id,
@@ -106,7 +109,7 @@ public sealed class AuthService(
             replacing.ReplacedByTokenId = entity.Id;
             await uow.SaveChangesAsync(ct);
         }
-        return new AuthResponse(access, accessExp, refresh, refreshExp, user.ToDto());
+        return new AuthResponse(access, accessExp, refresh, refreshExp, user.ToDto(), currentClient.Require().Name);
     }
 
     private async Task RevokeAllAsync(int userId, DateTime now, CancellationToken ct)

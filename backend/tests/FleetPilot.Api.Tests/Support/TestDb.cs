@@ -4,6 +4,7 @@ using FleetPilot.Api.Domain;
 using FleetPilot.Api.Infrastructure.Ocr;
 using FleetPilot.Api.Infrastructure.Storage;
 using FleetPilot.Api.Options;
+using FleetPilot.Api.Platform;
 using FleetPilot.Api.Repositories;
 using FleetPilot.Api.Services;
 using Microsoft.AspNetCore.Http;
@@ -68,7 +69,14 @@ public sealed class TestDb : IDisposable
     public IPasswordHasher Hasher { get; } = new FastHasher();
     public AppDbContext Db { get; }
     public OdometerRulesOptions RulesOptions { get; } = new();
-    public CompanyOptions Company { get; } = new() { TimeZone = "Asia/Dubai" };
+    public ICurrentClient Client { get; } = NewClient();
+
+    public static ICurrentClient NewClient()
+    {
+        var c = new CurrentClient();
+        c.Use(new ClientInfo(1, "test", "Test Limo", "Asia/Dubai", "unused"));
+        return c;
+    }
 
     public TestDb()
     {
@@ -80,15 +88,16 @@ public sealed class TestDb : IDisposable
 
     public IRepository<T> Repo<T>() where T : class => new Repository<T>(Db);
     public IUnitOfWork Uow => new UnitOfWork(Db);
-    public CompanyTime CompanyTime => new(Microsoft.Extensions.Options.Options.Create(Company), Clock);
+    public CompanyTime CompanyTime => new(Client, Clock);
 
     public ShiftService Shifts() => new(
         Repo<Shift>(), Repo<Driver>(), Repo<Vehicle>(), Uow, Storage, Ocr,
         new OdometerRules(Microsoft.Extensions.Options.Options.Create(RulesOptions)),
-        CurrentUser, Clock, CompanyTime,
+        CurrentUser, Client, Clock, CompanyTime,
         Microsoft.Extensions.Options.Options.Create(new StorageOptions()),
         NullLogger<ShiftService>.Instance);
 
+    public BookingService Bookings() => new(Repo<Booking>(), Repo<Driver>(), Repo<Shift>(), Uow, CurrentUser, Clock, CompanyTime);
     public AdminService Admins() => new(Repo<User>(), Uow, Hasher, CurrentUser);
     public DriverService Drivers() => new(Repo<User>(), Repo<Driver>(), Repo<Shift>(), Uow, Hasher);
     public VehicleService Vehicles() => new(Repo<Vehicle>(), Repo<Shift>(), Uow);

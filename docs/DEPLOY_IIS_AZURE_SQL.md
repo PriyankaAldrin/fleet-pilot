@@ -8,8 +8,17 @@ then talks to that server instead of your Mac.
 iPhone (Fleet Pilot app) ──internet/https──▶ IIS server (Fleet Pilot API) ──▶ Azure SQL
 ```
 
-You don't need to connect to the database from your Mac. The API creates its own tables and your
-first admin the first time it starts on the server.
+There are two kinds of database:
+
+- **Master**, one for you: the list of clients, their encrypted connection details and who can open
+  the panel. The site creates its tables on the first start.
+- **Client**, one for each client: normally the client's existing dispatch database. You connect it
+  from the panel at `/panel`, and the app's tables go into their own `fleetpilot` schema there.
+
+You don't need to connect to either from your Mac.
+
+> **Upgrading from the earlier single-company version?** It used one database with its tables in
+> `dbo`. This version does not read or change those tables, and it does not copy their data.
 
 **What you need**
 
@@ -43,7 +52,7 @@ Create the database yourself rather than letting the API do it. If the API creat
 a default size that may cost more than you want.
 
 1. Azure portal → **SQL databases** → **Create**.
-2. **Server**: your existing SQL server. **Database name**: `FleetPilot`.
+2. **Server**: your existing SQL server. **Database name**: `FleetPilotMaster`.
 3. **Compute + storage** → *Configure database*. For a small fleet, **Basic** or **Standard S0**
    is plenty to start with, and you can scale up later.
 4. Review + create.
@@ -52,7 +61,7 @@ a default size that may cost more than you want.
 
 Use a dedicated user rather than the server admin account.
 
-1. Open the `FleetPilot` database → **Query editor (preview)** → sign in as the server admin.
+1. Open the `FleetPilotMaster` database → **Query editor (preview)** → sign in as the server admin.
    If it says your IP isn't allowed, click the link to add it, or use SQL Server Management
    Studio on the IIS server instead.
 2. Run this, choosing your own strong password:
@@ -80,11 +89,11 @@ If the IIS server is an Azure VM in a virtual network, a **virtual network rule*
 
 ### 1.4 Copy the connection string
 
-Database `FleetPilot` → **Connection strings** → **ADO.NET (SQL authentication)**. It looks like
+Database `FleetPilotMaster` → **Connection strings** → **ADO.NET (SQL authentication)**. It looks like
 this:
 
 ```
-Server=tcp:YOUR-SERVER.database.windows.net,1433;Initial Catalog=FleetPilot;Persist Security Info=False;User ID={your_username};Password={your_password};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
+Server=tcp:YOUR-SERVER.database.windows.net,1433;Initial Catalog=FleetPilotMaster;Persist Security Info=False;User ID={your_username};Password={your_password};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
 ```
 
 Replace `{your_username}` with `fleetpilot_api` and `{your_password}` with the password from 1.2.
@@ -216,19 +225,18 @@ icacls "C:\inetpub\fleetpilot" /grant "IIS AppPool\FleetPilot:(OI)(CI)RX"
 ```json
 {
   "ConnectionStrings": {
-    "Default": "Server=tcp:YOUR-SERVER.database.windows.net,1433;Initial Catalog=FleetPilot;User ID=fleetpilot_api;Password=YOUR_PASSWORD;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+    "Master": "Server=tcp:YOUR-SERVER.database.windows.net,1433;Initial Catalog=FleetPilotMaster;User ID=fleetpilot_api;Password=YOUR_PASSWORD;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+  },
+  "Master": {
+    "EncryptionKey": "PASTE_A_SECOND_KEY_FROM_THE_SAME_COMMAND"
   },
   "Jwt": {
     "SigningKey": "PASTE_THE_KEY_FROM_THE_COMMAND_BELOW"
   },
-  "SeedAdmin": {
-    "Name": "Administrator",
+  "PanelAdmin": {
+    "Name": "Owner",
     "Email": "you@yourcompany.com",
     "Password": "ChangeMe123!"
-  },
-  "Company": {
-    "Name": "Your Limousine Company",
-    "TimeZone": "Asia/Dubai"
   },
   "Storage": {
     "Provider": "Local",
@@ -259,8 +267,11 @@ Notes:
   $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
   ```
 
-- **SeedAdmin** is used only on the first start, when there's no admin yet. Change that password
-  in the app after you sign in.
+- **Master:EncryptionKey** encrypts every client's database password. Run the command a second time
+  for it, and keep a copy somewhere safe. If it is lost or changed, you have to enter each client's
+  connection again.
+- **PanelAdmin** is your sign in for the panel. It's used only on the first start, when there's no
+  panel user yet. Change that password in the panel after you sign in.
 - **Swagger** is turned on so you can check the API in a browser. Set it to `false` once you're
   live.
 - **Storage**: to keep photos in Azure instead of on the server, create a Storage account, then set
@@ -280,21 +291,36 @@ it.
 2. On the server, open a browser to `http://localhost:5080/health` (or `https://fleet.yourcompany.com/health`).
    It should show **Healthy**.
 
-   The first request takes 10 to 30 seconds: the API creates the tables in Azure SQL and your
-   admin account.
+   The first request takes 10 to 30 seconds: the API creates the tables in the master
+   database and your panel sign in.
 
 3. Open `/swagger` on the same address. You should see the **Fleet Pilot API** page.
 4. Check the log, `D:\FleetPilotData\logs\fleetpilot-<date>.log`. You should see:
 
 ```
-Applying database migrations
-Created seed admin you@yourcompany.com. ...
+Applying master database migrations
+Created panel user you@yourcompany.com. ...
 ```
 
 5. From your **iPhone's Safari**, open the same `/health` address using the server's public
    address. If it says Healthy, the phone can reach the API.
 
 If you see an error page instead, go to [Troubleshooting](#10-troubleshooting).
+
+### Add your first client
+
+Open `/panel` on the same address and sign in with the `PanelAdmin` email and password.
+
+1. **Add client**. Enter the name, a short code such as `royal-limo`, and the SQL Server, database,
+   user and password of that client's own database. That SQL Server's firewall also has to allow the
+   IIS server (1.3). **Save**.
+2. **Test connection**. This only connects; it changes nothing.
+3. Enter the client's first admin and press **Set up tables**. The database user needs permission
+   to create a schema and tables. Otherwise run `backend/database/2-Client.sql` first (section 9).
+4. **Create new key** and copy it. The client's dispatch system sends it with every booking.
+
+Repeat for every client. Drivers and admins sign in to the app with the client code, their email and
+their password.
 
 ---
 
@@ -325,8 +351,8 @@ Then run the tests in SETUP_MAC_IPHONE.md section 8.
    API.
 3. Copy the new files over the old ones. Your `appsettings.Production.json` isn't in the zip, so
    it stays as it is.
-4. Delete `app_offline.htm`. The API starts again on the next request and applies any new database
-   changes automatically.
+4. Delete `app_offline.htm`. The API starts again on the next request and updates the master
+   database. Then open each client in `/panel` and press **Update tables**.
 
 ---
 
@@ -334,9 +360,9 @@ Then run the tests in SETUP_MAC_IPHONE.md section 8.
 
 Some companies don't allow an application account to change the database structure. In that case:
 
-1. Ask your DBA (or yourself, as server admin) to run **`backend/database/FleetPilot.sql`** from the
-   repo against the `FleetPilot` database. Use **SQL Server Management Studio** or **Azure Data
-   Studio** on the IIS server (it can reach Azure SQL). The script is safe to run more than once.
+1. Ask your DBA (or yourself, as server admin) to run **`backend/database/1-Master.sql`** from the
+   repo against the `FleetPilotMaster` database, and **`2-Client.sql`** against each client's database. Use **SQL Server Management Studio** or **Azure Data
+   Studio** on the IIS server (it can reach Azure SQL). Both scripts are safe to run more than once.
 2. Give the API user only data access:
 
 ```sql
@@ -347,7 +373,8 @@ ALTER ROLE db_datawriter ADD MEMBER fleetpilot_api;
 
 3. In `appsettings.Production.json`, add `"Database": { "MigrateOnStartup": false }`.
 
-The API still creates the first admin on startup. That only needs data access.
+The site still creates your panel sign in on startup, which only needs data access. In the panel, still
+press **Set up tables** for each client: it finds the tables in place and adds the first admin.
 
 When a future update changes the database, a new script will come with it.
 
@@ -366,14 +393,16 @@ the newest `stdout_*.log` in that folder. Turn it back off afterwards.
 | **HTTP 500.30** / **500.31**, *ASP.NET Core app failed to start* | Check the stdout log (above). The usual causes are in the rows below. |
 | Log: **Jwt:SigningKey must be at least 32 characters** | `appsettings.Production.json` is missing, misnamed (e.g. `.json.txt`), or the key is empty. In Explorer, turn on *View → File name extensions* to check. |
 | Log: **Cannot open server ... Client with IP address 'x.x.x.x' is not allowed** | Add that exact IP to the Azure SQL firewall (1.3). It can take up to 5 minutes to apply. |
-| Log: **Login failed for user 'fleetpilot_api'** | Wrong user or password in the connection string, or the user was created in `master` instead of the `FleetPilot` database. Re-run 1.2 inside `FleetPilot`. |
+| Log: **Login failed for user 'fleetpilot_api'** | Wrong user or password in the connection string, or the user was created in `master` instead of the `FleetPilotMaster` database. Re-run 1.2 inside `FleetPilotMaster`. |
 | Log: **CREATE TABLE permission denied** | The user isn't `db_owner`. Re-run the `ALTER ROLE` line in 1.2, or use section 9. |
 | Log: **Access to the path 'D:\FleetPilotData\...' is denied** | Re-run the `icacls` commands in 4.4 with the folder you actually used. |
-| Log: **'...' is not a known time zone** | Use `Asia/Dubai` or the Windows name `Arabian Standard Time`. |
+| Log: **Master:EncryptionKey must be at least 32 characters** | Add the `Master` section to `appsettings.Production.json` (section 5). |
+| Panel: **'...' is not a known time zone** | Use `Asia/Dubai` or the Windows name `Arabian Standard Time`. |
 | **HTTP 500.32**, *failed to load dll* | The app pool has *Enable 32-Bit Applications* set to True. Set it to False (4.2). |
 | **HTTP 503 Service Unavailable** | The app pool stopped after repeated crashes. Fix the cause using the log, then start the pool again in IIS Manager. |
 | **HTTP 404** on `/swagger` but `/health` works | `Swagger:Enabled` isn't `true` in `appsettings.Production.json`. |
 | `/health` works on the server but not from the iPhone | Windows Firewall or the Azure NSG doesn't allow the port (4.3), or you're using the server's private IP instead of its public address. |
 | Photo upload fails with **413** | A proxy or load balancer in front of IIS has a lower upload limit. The site itself allows 12 MB (`web.config`). |
 | **Health shows Unhealthy** | The API is running but can't reach Azure SQL. Check the firewall and connection string, as above. |
+| App sign in says the **client code** is incorrect | Check the code in `/panel`, and that the client shows **Ready**. |
 | Sign in works, then everyone is signed out after an update | `Jwt:SigningKey` changed. Keep the same key across updates. |

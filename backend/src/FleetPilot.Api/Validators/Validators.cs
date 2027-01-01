@@ -20,6 +20,7 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()
     {
+        RuleFor(x => x.ClientCode).NotEmpty().MaximumLength(40);
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
         RuleFor(x => x.Password).NotEmpty();
     }
@@ -70,6 +71,7 @@ public sealed class CreateDriverRequestValidator : AbstractValidator<CreateDrive
         RuleFor(x => x.Phone).Phone();
         RuleFor(x => x.Password).Password();
         RuleFor(x => x.LicenseNo).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.DispatchCode).MaximumLength(50);
     }
 }
 
@@ -81,6 +83,7 @@ public sealed class UpdateDriverRequestValidator : AbstractValidator<UpdateDrive
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.Phone).Phone();
         RuleFor(x => x.LicenseNo).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.DispatchCode).MaximumLength(50);
         RuleFor(x => x.NewPassword!).Password().When(x => !string.IsNullOrEmpty(x.NewPassword));
     }
 }
@@ -161,4 +164,26 @@ public sealed class ReportQueryValidator : AbstractValidator<ReportQuery>
     {
         RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("'To' must be on or after 'From'.");
     }
+}
+
+public sealed class PushBookingRequestValidator : AbstractValidator<PushBookingRequest>
+{
+    public PushBookingRequestValidator()
+    {
+        RuleFor(x => x.Reference).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.DriverCode).NotEmpty().When(x => string.IsNullOrWhiteSpace(x.DriverEmail))
+            .WithMessage("Send driverCode or driverEmail.");
+        RuleFor(x => x.PickupTime).NotEmpty();
+        RuleFor(x => x.PickupLocation).NotEmpty().MaximumLength(500);
+        RuleFor(x => x.DropoffLocation).MaximumLength(500);
+        RuleFor(x => x.PassengerName).MaximumLength(150);
+        RuleFor(x => x.PassengerPhone).MaximumLength(30);
+        RuleFor(x => x.Passengers).InclusiveBetween(1, 100).When(x => x.Passengers.HasValue);
+        RuleFor(x => x.Notes).MaximumLength(1000);
+    }
+}
+
+public sealed class CancelBookingRequestValidator : AbstractValidator<CancelBookingRequest>
+{
+    public CancelBookingRequestValidator() => RuleFor(x => x.Reference).NotEmpty();
 }
