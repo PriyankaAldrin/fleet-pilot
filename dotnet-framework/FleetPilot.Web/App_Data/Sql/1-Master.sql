@@ -98,3 +98,7 @@ GO
 COMMIT;
 GO
 
+
+-- .NET Framework site: which of the client's own tables to use (JSON), or NULL for none.
+IF COL_LENGTH(N'panel.Clients', N'ExistingTables') IS NULL ALTER TABLE [panel].[Clients] ADD [ExistingTables] nvarchar(max) NULL;
+GO

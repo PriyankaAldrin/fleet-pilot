@@ -66,11 +66,20 @@ namespace FleetPilot.Web.Services
                 Status = ShiftStatus.Active,
                 Notes = form.Notes?.Trim(),
             };
-            AddFlags(shift, OdometerRules.CheckStart(form.Km, form.OcrKm, form.OcrConfidence, vehicle.CurrentOdometer));
+            // A vehicle from the client's own table only has its first odometer from long ago, so a gap says nothing yet.
+            var lastKm = vehicle.CurrentOdometer;
+            if (vehicle.ExternalId != null && form.Km > lastKm && !_db.Shifts.Any(s => s.VehicleId == vehicle.Id)) lastKm = form.Km;
+            AddFlags(shift, OdometerRules.CheckStart(form.Km, form.OcrKm, form.OcrConfidence, lastKm));
             _db.Shifts.Add(shift);
             try
             {
-                _db.SaveChanges();
+                using (var transaction = _db.Database.BeginTransaction())
+                {
+                    _db.SaveChanges(); // refuses a second active shift before the client's table is touched
+                    shift.ExternalId = TimeRecords.Add(_context, shift);
+                    if (shift.ExternalId != null) _db.SaveChanges();
+                    transaction.Commit();
+                }
             }
             catch (DbUpdateException ex) when (Sql.IsDuplicate(ex))
             {
@@ -118,7 +127,7 @@ namespace FleetPilot.Web.Services
                 shift.Notes = Cut(string.IsNullOrEmpty(shift.Notes) ? form.Notes.Trim() : shift.Notes + "\n" + form.Notes.Trim());
             AddFlags(shift, reasons);
             if (form.Km > shift.Vehicle.CurrentOdometer) shift.Vehicle.CurrentOdometer = form.Km;
-            _db.SaveChanges();
+            SaveWithTimeRecord(shift);
             return new ShiftDto(shift);
         }
 
@@ -178,7 +187,7 @@ namespace FleetPilot.Web.Services
             shift.ReviewedAt = DateTime.UtcNow;
             shift.ReviewedByUserId = _caller.Id;
             shift.ReviewNotes = request.ReviewNotes?.Trim();
-            _db.SaveChanges();
+            SaveWithTimeRecord(shift);
             return new ShiftDto(shift);
         }
 
@@ -191,6 +200,17 @@ namespace FleetPilot.Web.Services
             if (key == null) throw AppError.NotFound("This shift has no such photo.");
             contentType = PhotoStore.TypeOf(key);
             return PhotoStore.Open(key) ?? throw AppError.NotFound("Photo file is missing.");
+        }
+
+        /// <summary>Both are saved, or neither.</summary>
+        private void SaveWithTimeRecord(Shift shift)
+        {
+            using (var transaction = _db.Database.BeginTransaction())
+            {
+                _db.SaveChanges();
+                TimeRecords.Update(_context, shift);
+                transaction.Commit();
+            }
         }
 
         private Shift Load(int id) => _db.ShiftsWithDetails.FirstOrDefault(s => s.Id == id) ?? throw Missing(id);

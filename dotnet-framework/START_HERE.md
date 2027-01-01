@@ -25,6 +25,22 @@ The site creates the `FleetPilotMaster` database and its tables on first use. On
 3. Fill in the client's first admin and choose **Set up tables**. They are added in a separate `fleetpilot`
    schema, and the client's existing tables are not changed.
 
+## Use the client's own drivers, vehicles and time table
+
+1. **Clients**, open the client, go to step **4**, choose **Use the client's own tables**.
+2. The names of `tbl_Mst_Driver`, `tbl_Mst_Vehicle` and `tbl_Driver_Monitoring` are filled in. For a client with other
+   names, open **Table and column names** and change them.
+3. Choose **Check and save**. It shows how many drivers and vehicles were found, and how many drivers can't sign in because
+   their number is missing or used twice.
+
+Drivers then sign in with the client code, their `DriverNo` and the `Password` from `tbl_Mst_Driver`. Starting work adds a row
+to `tbl_Driver_Monitoring` with the vehicle, in time and odometer; signing out fills in the out time and odometer of that row.
+Hours are in the app's reports and can be calculated from `LoginTime` and `LogoutTime`.
+
+The structure of these tables is never changed. Drivers and vehicles are only read, and only rows added by this site are updated.
+The database user needs to read the first two tables, and to read, add and update in `tbl_Driver_Monitoring`.
+Add, rename and remove drivers and vehicles in the dispatch system; the app follows within a minute.
+
 ## Put it on IIS
 
 1. On the server, open **Server Manager**, **Add Roles and Features**, and tick
@@ -53,7 +69,8 @@ Changing `EncryptionKey` later means entering every client's database password a
   has a C# class to copy.
 - **Phone app:** the addresses and answers are the same as in the .NET 8 version, so the app only needs this site's address.
   Use the IIS site with your own keys: with the sample keys, the site refuses other devices.
-- Each admin adds drivers in the app. A driver's **dispatch code** must match the code your dispatch system sends.
+- To build the iPhone and Android apps, see `BUILD_THE_APPS.md`.
+- For a client without its own driver table, each admin adds drivers in the app. A driver's **dispatch code** must match the code your dispatch system sends.
 
 If something goes wrong in the API, the reason is in `App_Data/Logs`.
 

@@ -509,4 +509,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dispatchCodeHint => 'This driver\'s id in the dispatch system';
+
+  @override
+  String get emailOrDriverNo => 'Email or driver number';
+
+  @override
+  String get driverNo => 'Driver number';
+
+  @override
+  String get fromDispatchHint =>
+      'From the dispatch system. Change the details there.';
 }

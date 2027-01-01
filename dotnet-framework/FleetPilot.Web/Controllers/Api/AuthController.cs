@@ -12,7 +12,7 @@ namespace FleetPilot.Web.Controllers.Api
         [HttpPost, Route("login"), LimitSignIns]
         public AuthResponse Login(LoginRequest request)
         {
-            new Checks().Required("clientCode", request.ClientCode, 40).Email("email", request.Email).Required("password", request.Password).Done();
+            new Checks().Required("clientCode", request.ClientCode, 40).Required("email", request.Email, 256).Required("password", request.Password).Done();
             var client = ClientContext.ByCode(request.ClientCode);
             if (client == null) throw AppError.Unauthorized(AuthService.WrongLogin);
             Use(Request, new ClientContext(client, null));

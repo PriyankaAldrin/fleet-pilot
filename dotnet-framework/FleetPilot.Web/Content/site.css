@@ -13,7 +13,7 @@ section { background:#fff; border:1px solid var(--line); border-radius:8px; padd
 h1 { font-size:24px; margin:0 0 16px } h2 { font-size:18px; margin:0 0 8px }
 p { margin:0 0 12px } .muted { color:var(--muted); font-size:14px }
 label { display:block; font-weight:600; margin-bottom:12px }
-input:not([type=checkbox]) { display:block; width:100%; font:inherit; padding:8px 10px; border:1px solid #aab4c0; border-radius:6px; margin-top:4px }
+input:not([type=checkbox]):not([type=radio]), select { display:block; width:100%; font:inherit; padding:8px 10px; border:1px solid #aab4c0; border-radius:6px; margin-top:4px }
 label.check { font-weight:400 }
 .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); column-gap:20px }
 .btn { display:inline-block; font:inherit; font-weight:600; padding:8px 16px; border-radius:6px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; text-decoration:none }
@@ -23,3 +23,4 @@ label.check { font-weight:400 }
 .msg.error { background:#fde8e8; color:#8a1c1c }
 pre { background:#eef1f5; padding:14px; border-radius:6px; overflow-x:auto; font-size:14px }
 code { background:#eef1f5; padding:2px 6px; border-radius:4px; overflow-wrap:anywhere }
+h3 { font-size:16px; margin:16px 0 8px } details { margin-bottom:16px } summary { cursor:pointer; font-weight:600 }

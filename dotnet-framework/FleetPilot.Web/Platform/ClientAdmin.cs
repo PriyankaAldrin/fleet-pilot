@@ -120,6 +120,51 @@ namespace FleetPilot.Web.Platform
             _db.SaveChanges();
         }
 
+        private static readonly HashSet<string> Current = new HashSet<string>();
+
+        /// <summary>After a new version of this site, adds what is missing to the client's Fleet Pilot tables.</summary>
+        public static void EnsureCurrentTables(string connectionString)
+        {
+            lock (Current)
+            {
+                if (Current.Contains(connectionString)) return;
+                bool old;
+                using (var c = new SqlConnection(connectionString))
+                using (var q = new SqlCommand("SELECT CASE WHEN COL_LENGTH('fleetpilot.Shifts', 'ExternalId') IS NULL THEN 1 ELSE 0 END", c))
+                {
+                    c.Open();
+                    old = (int)q.ExecuteScalar() == 1;
+                }
+                if (old) SqlScripts.Run(connectionString, SqlScripts.Client);
+                Current.Add(connectionString);
+            }
+        }
+
+        /// <summary>Checks and saves the client's own tables, and copies the drivers and vehicles. Null stops using them.</summary>
+        public string SaveTables(int id, TableMap map)
+        {
+            var client = Get(id);
+            if (map == null)
+            {
+                client.ExistingTables = null;
+                _db.SaveChanges();
+                return "Saved. This client uses only Fleet Pilot's own tables.";
+            }
+            if (client.TablesReadyAt == null) throw AppError.Rule("Set up the tables (step 2) first.");
+            try
+            {
+                var found = map.Check(ConnectionOf(client));
+                client.ExistingTables = map.ToJson();
+                using (var context = new Api.ClientContext(client, null)) Services.DispatchSync.Run(context, true);
+                _db.SaveChanges();
+                return found;
+            }
+            catch (Exception ex) when (ex is SqlException || ex is System.Data.Entity.Infrastructure.DbUpdateException)
+            {
+                throw AppError.Rule("The client's tables could not be read: " + ex.GetBaseException().Message);
+            }
+        }
+
         /// <summary>Returns the new key. Any earlier key stops working.</summary>
         public string NewKey(int id)
         {

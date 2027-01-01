@@ -21,6 +21,15 @@ void main() {
     expect(find.text('Required'), findsNWidgets(3));
   });
 
+  testWidgets('a driver number is accepted instead of an email', (tester) async {
+    await tester.pumpWidget(_app(const Locale('en')));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email or driver number'), 'D101');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pump();
+    expect(find.text('Required'), findsNWidgets(2));
+    expect(find.text('Enter a valid email'), findsNothing);
+  });
+
   testWidgets('login is right to left in Arabic', (tester) async {
     await tester.pumpWidget(_app(const Locale('ar')));
     expect(find.text('تسجيل الدخول'), findsOneWidget);

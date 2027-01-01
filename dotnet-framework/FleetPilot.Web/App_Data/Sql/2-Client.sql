@@ -351,3 +351,17 @@ GO
 COMMIT;
 GO
 
+
+-- .NET Framework site: the id of the same driver, vehicle or time record in the client's own tables.
+IF COL_LENGTH(N'fleetpilot.Drivers', N'ExternalId') IS NULL ALTER TABLE [fleetpilot].[Drivers] ADD [ExternalId] bigint NULL;
+IF COL_LENGTH(N'fleetpilot.Vehicles', N'ExternalId') IS NULL ALTER TABLE [fleetpilot].[Vehicles] ADD [ExternalId] bigint NULL;
+-- Plates in the client's own table can be longer than the 20 characters an admin may type.
+IF COL_LENGTH(N'fleetpilot.Vehicles', N'PlateNo') < 100 ALTER TABLE [fleetpilot].[Vehicles] ALTER COLUMN [PlateNo] nvarchar(50) NOT NULL;
+IF COL_LENGTH(N'fleetpilot.Shifts', N'ExternalId') IS NULL ALTER TABLE [fleetpilot].[Shifts] ADD [ExternalId] bigint NULL;
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'IX_Drivers_ExternalId' AND object_id = OBJECT_ID(N'fleetpilot.Drivers'))
+    EXEC(N'CREATE UNIQUE INDEX [IX_Drivers_ExternalId] ON [fleetpilot].[Drivers] ([ExternalId]) WHERE [ExternalId] IS NOT NULL');
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'IX_Vehicles_ExternalId' AND object_id = OBJECT_ID(N'fleetpilot.Vehicles'))
+    EXEC(N'CREATE UNIQUE INDEX [IX_Vehicles_ExternalId] ON [fleetpilot].[Vehicles] ([ExternalId]) WHERE [ExternalId] IS NOT NULL');
+GO

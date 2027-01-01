@@ -62,7 +62,7 @@ namespace FleetPilot.Web.Data
             var audit = _caller != null && _caller.IsAdmin ? Audit() : new List<PendingAudit>();
             if (audit.Count == 0) return base.SaveChanges();
 
-            using (var transaction = Database.BeginTransaction())
+            using (var transaction = Database.CurrentTransaction == null ? Database.BeginTransaction() : null)
             {
                 var saved = base.SaveChanges();
                 foreach (var a in audit)
@@ -79,7 +79,7 @@ namespace FleetPilot.Web.Data
                     });
                 }
                 base.SaveChanges(); // needs the ids from the first save
-                transaction.Commit();
+                transaction?.Commit();
                 return saved;
             }
         }

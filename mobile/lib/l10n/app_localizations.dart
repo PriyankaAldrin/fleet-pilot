@@ -1027,6 +1027,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This driver\'s id in the dispatch system'**
   String get dispatchCodeHint;
+
+  /// No description provided for @emailOrDriverNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or driver number'**
+  String get emailOrDriverNo;
+
+  /// No description provided for @driverNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver number'**
+  String get driverNo;
+
+  /// No description provided for @fromDispatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the dispatch system. Change the details there.'**
+  String get fromDispatchHint;
 }
 
 class _AppLocalizationsDelegate

@@ -54,6 +54,8 @@ namespace FleetPilot.Web.Data
         public DateTime? LicenseExpiry { get; set; }
         /// <summary>The driver's id or code in the dispatch system, used to match bookings.</summary>
         public string DispatchCode { get; set; }
+        /// <summary>Its id in the client's own table, when it comes from there.</summary>
+        public long? ExternalId { get; set; }
         public User User { get; set; }
     }
 
@@ -66,6 +68,8 @@ namespace FleetPilot.Web.Data
         public int Year { get; set; }
         public string Color { get; set; }
         public int CurrentOdometer { get; set; }
+        /// <summary>Its id in the client's own table, when it comes from there.</summary>
+        public long? ExternalId { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
@@ -108,6 +112,8 @@ namespace FleetPilot.Web.Data
         public string FlagReasons { get; set; }
         public DateTime? ReviewedAt { get; set; }
         public int? ReviewedByUserId { get; set; }
+        /// <summary>Its row in the client's own time table, when one was added.</summary>
+        public long? ExternalId { get; set; }
         public string ReviewNotes { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

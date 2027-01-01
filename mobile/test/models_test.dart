@@ -39,6 +39,12 @@ void main() {
     expect(s.flagReasons, hasLength(1));
   });
 
+  test('A vehicle from the dispatch system may have no year or make', () {
+    final v = Vehicle.fromJson({'id': 1, 'plateNo': 'A 1', 'make': '', 'model': '', 'year': 0, 'currentOdometer': 5, 'isActive': true, 'fromDispatch': true});
+    expect(v.description, '');
+    expect(v.fromDispatch, isTrue);
+  });
+
   test('Paged knows when more pages exist', () {
     final p = Paged.fromJson({'items': [], 'page': 1, 'pageSize': 20, 'totalCount': 41}, (j) => j);
     expect(p.hasMore, isTrue);

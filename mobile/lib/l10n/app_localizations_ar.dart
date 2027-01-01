@@ -509,4 +509,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dispatchCodeHint => 'معرّف هذا السائق في نظام الحجز';
+
+  @override
+  String get emailOrDriverNo => 'البريد الإلكتروني أو رقم السائق';
+
+  @override
+  String get driverNo => 'رقم السائق';
+
+  @override
+  String get fromDispatchHint => 'من نظام الحجز. عدّل البيانات هناك.';
 }

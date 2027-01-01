@@ -13,9 +13,11 @@ namespace FleetPilot.Web.Services
     {
         private readonly ClientDb _db;
         private readonly Caller _caller;
+        private readonly ClientContext _context;
 
         public PeopleService(ClientContext context)
         {
+            _context = context;
             _db = context.Db;
             _caller = context.Caller;
         }
@@ -71,6 +73,7 @@ namespace FleetPilot.Web.Services
 
         public Paged<DriverDto> ListDrivers(UserListQuery query)
         {
+            DispatchSync.TryRun(_context);
             var q = Drivers;
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
@@ -85,6 +88,7 @@ namespace FleetPilot.Web.Services
 
         public DriverDto AddDriver(DriverRequest request)
         {
+            if (_context.Tables != null) throw AppError.Rule("Add the driver in the dispatch system. They then appear here.");
             var driver = new Driver { User = new User { Role = Roles.Driver, PasswordHash = Passwords.Hash(request.Password) } };
             Fill(driver, request);
             _db.Drivers.Add(driver);
@@ -95,7 +99,14 @@ namespace FleetPilot.Web.Services
         public DriverDto ChangeDriver(int id, DriverRequest request)
         {
             var driver = LoadDriver(id);
-            Fill(driver, request);
+            if (driver.ExternalId == null) Fill(driver, request);
+            else
+            {
+                // The rest comes from the dispatch system and would be replaced again.
+                driver.User.IsActive = request.IsActive;
+                FillLicense(driver, request);
+            }
+            if (!string.IsNullOrEmpty(request.NewPassword) && DriverPasswords.InDispatch(_context, driver)) throw AppError.Rule(DriverPasswords.ChangeThere);
             if (!string.IsNullOrEmpty(request.NewPassword)) driver.User.PasswordHash = Passwords.Hash(request.NewPassword);
             _db.SaveChanges();
             return new DriverDto(driver);
@@ -104,6 +115,7 @@ namespace FleetPilot.Web.Services
         public void DeleteDriver(int id)
         {
             var driver = LoadDriver(id);
+            if (driver.ExternalId != null) throw AppError.Rule("This driver comes from the dispatch system. Turn off Active instead.");
             if (_db.Shifts.Any(s => s.DriverId == id && s.Status == ShiftStatus.Active))
                 throw AppError.Rule("This driver has an active shift. End it before deleting the driver.");
             Hide(driver.User);
@@ -128,11 +140,18 @@ namespace FleetPilot.Web.Services
             if (code != null && Drivers.Any(d => d.DispatchCode == code && d.UserId != driver.UserId))
                 throw AppError.Conflict("Another driver already has the dispatch code " + code + ".");
             Fill(driver.User, request);
-            driver.LicenseNo = request.LicenseNo.Trim();
+            FillLicense(driver, request);
+            driver.DispatchCode = code;
+        }
+
+        public bool FromDispatch(int driverId) => _db.Drivers.Any(d => d.UserId == driverId && d.ExternalId != null);
+
+        private static void FillLicense(Driver driver, DriverRequest request)
+        {
+            driver.LicenseNo = (request.LicenseNo ?? "").Trim();
             driver.LicenseExpiry = string.IsNullOrEmpty(request.LicenseExpiry)
                 ? (DateTime?)null
                 : DateTime.ParseExact(request.LicenseExpiry, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            driver.DispatchCode = code;
         }
 
         /// <summary>Deleted people are kept, so their shifts stay in the reports.</summary>

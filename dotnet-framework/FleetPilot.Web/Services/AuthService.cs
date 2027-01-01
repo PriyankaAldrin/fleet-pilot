@@ -9,7 +9,7 @@ namespace FleetPilot.Web.Services
 {
     public class AuthService
     {
-        public const string WrongLogin = "Client code, email or password is incorrect.";
+        public const string WrongLogin = "Client code, email, driver number or password is incorrect.";
         public const string Expired = "Session expired. Please sign in again.";
         private const int RefreshDays = 30;
 
@@ -24,11 +24,22 @@ namespace FleetPilot.Web.Services
 
         public AuthResponse Login(LoginRequest request)
         {
-            var email = request.Email.Trim().ToLowerInvariant();
-            var user = _db.Users.FirstOrDefault(u => u.Email == email && !u.IsDeleted);
-            if (user == null || !Passwords.Verify(request.Password, user.PasswordHash)) throw AppError.Unauthorized(WrongLogin);
+            // New drivers and changed driver numbers count at once.
+            DispatchSync.TryRun(_context, true);
+            // For drivers from the client's own table this is their driver number.
+            var name = request.Email.Trim().ToLowerInvariant();
+            var user = _db.Users.Include(u => u.Driver).FirstOrDefault(u => u.Email == name && !u.IsDeleted);
+            if (user == null && _context.Tables != null && _db.Drivers.Count(d => d.DispatchCode == name && !d.User.IsDeleted) > 1)
+                throw AppError.Unauthorized("More than one driver has this driver number. Ask your administrator to correct it in the dispatch system.");
+            if (user == null || !PasswordIsRight(user, request.Password)) throw AppError.Unauthorized(WrongLogin);
             if (!user.IsActive) throw AppError.Unauthorized("This account is disabled. Contact your administrator.");
             return Issue(user, null);
+        }
+
+        private bool PasswordIsRight(User user, string password)
+        {
+            if (!DriverPasswords.InDispatch(_context, user.Driver)) return Passwords.Verify(password, user.PasswordHash);
+            return DriverPasswords.Check(_context, user.Driver, password);
         }
 
         public AuthResponse Refresh(string token)
@@ -64,7 +75,8 @@ namespace FleetPilot.Web.Services
 
         public void ChangePassword(ChangePasswordRequest request)
         {
-            var user = _db.Users.First(u => u.Id == _context.Caller.Id);
+            var user = _db.Users.Include(u => u.Driver).First(u => u.Id == _context.Caller.Id);
+            if (DriverPasswords.InDispatch(_context, user.Driver)) throw AppError.Rule(DriverPasswords.ChangeThere);
             if (!Passwords.Verify(request.CurrentPassword, user.PasswordHash)) throw AppError.Rule("Current password is incorrect.");
             user.PasswordHash = Passwords.Hash(request.NewPassword);
             RevokeAll(user.Id);

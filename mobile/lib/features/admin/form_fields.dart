@@ -23,6 +23,7 @@ class FormFields {
     TextInputType? keyboard,
     String? Function(String)? validate,
     bool obscure = false,
+    bool enabled = true,
     String? helper,
     List<TextInputFormatter>? formatters,
   }) {
@@ -31,6 +32,7 @@ class FormFields {
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
         controller: c,
+        enabled: enabled,
         keyboardType: keyboard,
         obscureText: obscure,
         inputFormatters: formatters,

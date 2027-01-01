@@ -88,6 +88,7 @@ class Vehicle {
     required this.currentOdometer,
     required this.isActive,
     required this.inUse,
+    this.fromDispatch = false,
   });
 
   final int id;
@@ -100,7 +101,14 @@ class Vehicle {
   final bool isActive;
   final bool inUse;
 
-  String get description => '$year $make $model${color == null || color!.isEmpty ? '' : ' · $color'}';
+  /// Comes from the dispatch system, where its plate and make are changed.
+  final bool fromDispatch;
+
+  /// The dispatch system may not know the year, make or model.
+  String get description => [
+        [if (year > 0) '$year', make, model].where((s) => s.isNotEmpty).join(' '),
+        color ?? '',
+      ].where((s) => s.isNotEmpty).join(' · ');
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
         id: j['id'] as int,
@@ -112,6 +120,7 @@ class Vehicle {
         currentOdometer: j['currentOdometer'] as int,
         isActive: j['isActive'] as bool,
         inUse: j['inUse'] as bool? ?? false,
+        fromDispatch: j['fromDispatch'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -124,6 +133,7 @@ class Vehicle {
         'currentOdometer': currentOdometer,
         'isActive': isActive,
         'inUse': inUse,
+        'fromDispatch': fromDispatch,
       };
 }
 
@@ -137,6 +147,7 @@ class Driver {
     this.licenseExpiry,
     this.dispatchCode,
     required this.isActive,
+    this.fromDispatch = false,
   });
 
   final int id;
@@ -150,6 +161,9 @@ class Driver {
   final String? dispatchCode;
   final bool isActive;
 
+  /// Comes from the dispatch system, where the name and phone are changed.
+  final bool fromDispatch;
+
   factory Driver.fromJson(Map<String, dynamic> j) => Driver(
         id: j['id'] as int,
         name: j['name'] as String,
@@ -159,6 +173,7 @@ class Driver {
         licenseExpiry: j['licenseExpiry'] == null ? null : DateTime.parse(j['licenseExpiry'] as String),
         dispatchCode: j['dispatchCode'] as String?,
         isActive: j['isActive'] as bool,
+        fromDispatch: j['fromDispatch'] as bool? ?? false,
       );
 }
 

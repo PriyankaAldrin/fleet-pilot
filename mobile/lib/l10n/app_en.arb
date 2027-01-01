@@ -225,5 +225,8 @@
   "odometerSignOutTitle": "Odometer before sign out",
   "signOutAfterSync": "Your odometer reading is saved on this phone. Sign out again once it has been sent.",
   "dispatchCode": "Dispatch code (optional)",
-  "dispatchCodeHint": "This driver's id in the dispatch system"
+  "dispatchCodeHint": "This driver's id in the dispatch system",
+  "emailOrDriverNo": "Email or driver number",
+  "driverNo": "Driver number",
+  "fromDispatchHint": "From the dispatch system. Change the details there."
 }

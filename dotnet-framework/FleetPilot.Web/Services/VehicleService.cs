@@ -10,13 +10,19 @@ namespace FleetPilot.Web.Services
     public class VehicleService
     {
         private readonly ClientDb _db;
+        private readonly ClientContext _context;
 
-        public VehicleService(ClientContext context) { _db = context.Db; }
+        public VehicleService(ClientContext context)
+        {
+            _context = context;
+            _db = context.Db;
+        }
 
         private IQueryable<Vehicle> Vehicles => _db.Vehicles.Where(v => !v.IsDeleted);
 
         public Paged<VehicleDto> List(UserListQuery query)
         {
+            DispatchSync.TryRun(_context);
             var q = Vehicles;
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
@@ -29,14 +35,20 @@ namespace FleetPilot.Web.Services
         }
 
         /// <summary>What a driver can choose from: in service and not in an active shift.</summary>
-        public List<VehicleDto> Available() =>
-            Vehicles.Where(v => v.IsActive && !_db.Shifts.Any(s => s.VehicleId == v.Id && s.Status == ShiftStatus.Active))
+        public List<VehicleDto> Available()
+        {
+            DispatchSync.TryRun(_context);
+            return Vehicles.Where(v => v.IsActive && !_db.Shifts.Any(s => s.VehicleId == v.Id && s.Status == ShiftStatus.Active))
                 .OrderBy(v => v.PlateNo).ToList().Select(v => new VehicleDto(v, false)).ToList();
+        }
+
+        public bool FromDispatch(int id) => _db.Vehicles.Any(v => v.Id == id && v.ExternalId != null);
 
         public VehicleDto Get(int id) => new VehicleDto(Load(id), InUse(id));
 
         public VehicleDto Add(VehicleRequest request)
         {
+            if (_context.Tables != null) throw AppError.Rule("Add the vehicle in the dispatch system. It then appears here.");
             var vehicle = new Vehicle();
             Fill(vehicle, request);
             _db.Vehicles.Add(vehicle);
@@ -49,7 +61,14 @@ namespace FleetPilot.Web.Services
             var vehicle = Load(id);
             var inUse = InUse(id);
             if (inUse && !request.IsActive) throw AppError.Rule("This vehicle is in an active shift. End the shift before deactivating it.");
-            Fill(vehicle, request);
+            if (vehicle.ExternalId == null) Fill(vehicle, request);
+            else
+            {
+                // The rest comes from the dispatch system and would be replaced again.
+                vehicle.Color = request.Color?.Trim();
+                vehicle.CurrentOdometer = request.CurrentOdometer;
+                vehicle.IsActive = request.IsActive;
+            }
             _db.SaveChanges();
             return new VehicleDto(vehicle, inUse);
         }
@@ -57,6 +76,7 @@ namespace FleetPilot.Web.Services
         public void Delete(int id)
         {
             var vehicle = Load(id);
+            if (vehicle.ExternalId != null) throw AppError.Rule("This vehicle comes from the dispatch system. Turn off Active instead.");
             if (InUse(id)) throw AppError.Rule("This vehicle is in an active shift. End the shift before deleting it.");
             vehicle.IsDeleted = true; // kept for the reports
             vehicle.DeletedAt = DateTime.UtcNow;

@@ -21,6 +21,8 @@ namespace FleetPilot.Web.Platform
         [Column(TypeName = "datetime2")] public DateTime? ApiKeyCreatedAt { get; set; }
         [Column(TypeName = "datetime2")] public DateTime? TablesReadyAt { get; set; }
         public bool IsActive { get; set; }
+        /// <summary>A TableMap as JSON when the client's own driver, vehicle and time tables are used.</summary>
+        public string ExistingTables { get; set; }
         [Column(TypeName = "datetime2")] public DateTime CreatedAt { get; set; }
     }
 

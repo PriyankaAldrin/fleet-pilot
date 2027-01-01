@@ -135,12 +135,14 @@ namespace FleetPilot.Web.Api
     {
         public DriverDto(Driver d) : base(d.User)
         {
-            LicenseNo = d.LicenseNo; LicenseExpiry = Dates.Text(d.LicenseExpiry); DispatchCode = d.DispatchCode;
+            LicenseNo = d.LicenseNo; LicenseExpiry = Dates.Text(d.LicenseExpiry); DispatchCode = d.DispatchCode; FromDispatch = d.ExternalId != null;
         }
 
         public string LicenseNo { get; }
         public string LicenseExpiry { get; }
         public string DispatchCode { get; }
+        /// <summary>Comes from the client's own table, so only some fields can be changed here.</summary>
+        public bool FromDispatch { get; }
     }
 
     public class VehicleRequest
@@ -159,7 +161,7 @@ namespace FleetPilot.Web.Api
         public VehicleDto(Vehicle v, bool inUse)
         {
             Id = v.Id; PlateNo = v.PlateNo; Make = v.Make; Model = v.Model; Year = v.Year; Color = v.Color;
-            CurrentOdometer = v.CurrentOdometer; IsActive = v.IsActive; InUse = inUse; CreatedAt = v.CreatedAt;
+            CurrentOdometer = v.CurrentOdometer; IsActive = v.IsActive; InUse = inUse; CreatedAt = v.CreatedAt; FromDispatch = v.ExternalId != null;
         }
 
         public int Id { get; }
@@ -171,6 +173,8 @@ namespace FleetPilot.Web.Api
         public int CurrentOdometer { get; }
         public bool IsActive { get; }
         public bool InUse { get; }
+        /// <summary>Comes from the client's own table, so only some fields can be changed here.</summary>
+        public bool FromDispatch { get; }
         public DateTime CreatedAt { get; }
     }
 

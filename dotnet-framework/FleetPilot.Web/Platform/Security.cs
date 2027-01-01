@@ -81,6 +81,7 @@ namespace FleetPilot.Web.Platform
 
         public static bool Verify(string password, string hash)
         {
+            if (string.IsNullOrEmpty(hash)) return false; // no password set yet
             try { return BCrypt.Net.BCrypt.Verify(password ?? "", hash); }
             catch (BCrypt.Net.SaltParseException) { return false; }
         }

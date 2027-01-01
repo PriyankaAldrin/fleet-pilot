@@ -76,15 +76,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
+                      autocorrect: false,
                       keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
+                      autofillHints: const [AutofillHints.username],
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(labelText: l.email, border: const OutlineInputBorder()),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return l.required;
-                        if (!v.contains('@')) return l.invalidEmail;
-                        return null;
-                      },
+                      decoration: InputDecoration(labelText: l.emailOrDriverNo, border: const OutlineInputBorder()),
+                      validator: (v) => v == null || v.trim().isEmpty ? l.required : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

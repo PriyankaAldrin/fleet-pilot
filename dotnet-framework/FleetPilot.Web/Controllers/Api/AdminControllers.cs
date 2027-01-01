@@ -73,8 +73,9 @@ namespace FleetPilot.Web.Controllers.Api
         [HttpPut, Route("{id:int}")]
         public DriverDto Change(int id, DriverRequest request)
         {
-            Check(request, false);
-            return new PeopleService(Context).ChangeDriver(id, request);
+            var people = new PeopleService(Context);
+            Check(request, false, people.FromDispatch(id));
+            return people.ChangeDriver(id, request);
         }
 
         [HttpDelete, Route("{id:int}")]
@@ -84,9 +85,12 @@ namespace FleetPilot.Web.Controllers.Api
             return StatusCode(HttpStatusCode.NoContent);
         }
 
-        private static void Check(DriverRequest r, bool adding)
+        /// <summary>A driver from the dispatch system has no email here, and may have no licence number.</summary>
+        private static void Check(DriverRequest r, bool adding, bool fromDispatch = false)
         {
-            var checks = AdminsController.Check(r, adding).Required("licenseNo", r.LicenseNo, 50).Max("dispatchCode", r.DispatchCode, 50);
+            var checks = fromDispatch ? new Checks().Max("licenseNo", r.LicenseNo, 50) : AdminsController.Check(r, adding).Required("licenseNo", r.LicenseNo, 50);
+            if (fromDispatch && !string.IsNullOrEmpty(r.NewPassword)) checks.Password("newPassword", r.NewPassword);
+            checks.Max("dispatchCode", r.DispatchCode, 50);
             if (!string.IsNullOrEmpty(r.LicenseExpiry) &&
                 !DateTime.TryParseExact(r.LicenseExpiry, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                 checks.Fail("licenseExpiry", "Send a date such as 2027-01-31.");
@@ -114,8 +118,9 @@ namespace FleetPilot.Web.Controllers.Api
         [HttpPut, Route("{id:int}")]
         public VehicleDto Change(int id, VehicleRequest request)
         {
-            Check(request);
-            return new VehicleService(Context).Change(id, request);
+            var vehicles = new VehicleService(Context);
+            Check(request, vehicles.FromDispatch(id));
+            return vehicles.Change(id, request);
         }
 
         [HttpDelete, Route("{id:int}")]
@@ -125,10 +130,14 @@ namespace FleetPilot.Web.Controllers.Api
             return StatusCode(HttpStatusCode.NoContent);
         }
 
-        private static void Check(VehicleRequest r) => new Checks()
-            .Required("plateNo", r.PlateNo, 20).Required("make", r.Make, 50).Required("model", r.Model, 50)
-            .Range("year", r.Year, 1980, DateTime.UtcNow.Year + 1).Max("color", r.Color, 30)
-            .Range("currentOdometer", r.CurrentOdometer, 0, Checks.MaxOdometer).Done();
+        private static void Check(VehicleRequest r, bool fromDispatch = false)
+        {
+            var checks = new Checks().Max("color", r.Color, 30).Range("currentOdometer", r.CurrentOdometer, 0, Checks.MaxOdometer);
+            if (!fromDispatch)
+                checks.Required("plateNo", r.PlateNo, 20).Required("make", r.Make, 50).Required("model", r.Model, 50)
+                    .Range("year", r.Year, 1980, DateTime.UtcNow.Year + 1);
+            checks.Done();
+        }
     }
 
     /// <summary>Drivers also use this list, to choose their vehicle.</summary>

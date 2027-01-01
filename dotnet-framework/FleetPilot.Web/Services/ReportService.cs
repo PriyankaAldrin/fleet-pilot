@@ -60,7 +60,7 @@ namespace FleetPilot.Web.Services
             var driver = _db.Drivers.Include(d => d.User).FirstOrDefault(d => d.UserId == id)
                 ?? throw AppError.NotFound("Driver " + id + " was not found.");
             return Entity("Driver", id, driver.User.Name,
-                "Licence " + driver.LicenseNo + (string.IsNullOrEmpty(driver.User.Phone) ? "" : " · " + driver.User.Phone),
+                (driver.LicenseNo.Length == 0 ? "Driver " + driver.DispatchCode : "Licence " + driver.LicenseNo) + (string.IsNullOrEmpty(driver.User.Phone) ? "" : " · " + driver.User.Phone),
                 query, s => s.DriverId == id, s => s.Vehicle.PlateNo + " (" + s.Vehicle.Make + " " + s.Vehicle.Model + ")");
         }
 
@@ -68,7 +68,7 @@ namespace FleetPilot.Web.Services
         {
             var v = _db.Vehicles.FirstOrDefault(x => x.Id == id) ?? throw AppError.NotFound("Vehicle " + id + " was not found.");
             return Entity("Vehicle", id, v.PlateNo,
-                v.Year + " " + v.Make + " " + v.Model + (string.IsNullOrEmpty(v.Color) ? "" : " · " + v.Color) + " · odometer " + v.CurrentOdometer.ToString("N0") + " km",
+                (v.Year == 0 ? "" : v.Year + " ") + v.Make + " " + v.Model + (string.IsNullOrEmpty(v.Color) ? "" : " · " + v.Color) + " · odometer " + v.CurrentOdometer.ToString("N0") + " km",
                 query, s => s.VehicleId == id, s => s.Driver.User.Name);
         }
 

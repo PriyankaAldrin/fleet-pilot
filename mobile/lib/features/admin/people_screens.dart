@@ -44,7 +44,7 @@ class _DriversScreenState extends ConsumerState<DriversScreen> {
           return ListTile(
             leading: CircleAvatar(child: Text(d.name.isEmpty ? '?' : d.name[0].toUpperCase())),
             title: Text(d.name),
-            subtitle: Text('${d.email}\n${l.licenseNo}: ${d.licenseNo}'
+            subtitle: Text('${d.email}\n${l.licenseNo}: ${d.licenseNo.isEmpty ? '–' : d.licenseNo}'
                 '${d.licenseExpiry == null ? '' : ' · ${f.date(d.licenseExpiry)}'}'),
             isThreeLine: true,
             trailing: !d.isActive
@@ -83,6 +83,7 @@ class _DriverFormScreenState extends ConsumerState<DriverFormScreen> {
   bool _busy = false;
 
   bool get _isNew => widget.driver == null;
+  bool get _fromDispatch => widget.driver?.fromDispatch ?? false;
 
   Future<void> _save() async {
     setState(() => _busy = true);
@@ -125,16 +126,20 @@ class _DriverFormScreenState extends ConsumerState<DriverFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNew ? l.newDriver : l.editDriver),
-        actions: [if (!_isNew) IconButton(tooltip: l.delete, icon: const Icon(Icons.delete_outline), onPressed: _delete)],
+        actions: [if (!_isNew && !_fromDispatch) IconButton(tooltip: l.delete, icon: const Icon(Icons.delete_outline), onPressed: _delete)],
       ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          fields.text(_name, l.name, field: 'name', required: true),
-          fields.text(_email, l.email, field: 'email', required: true, keyboard: TextInputType.emailAddress, validate: fields.email),
-          fields.text(_phone, l.phone, field: 'phone', keyboard: TextInputType.phone),
-          fields.text(_license, l.licenseNo, field: 'licenseNo', required: true),
-          fields.text(_dispatchCode, l.dispatchCode, field: 'dispatchCode', helper: l.dispatchCodeHint),
+          if (_fromDispatch) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.fromDispatchHint)),
+          fields.text(_name, l.name, field: 'name', required: true, enabled: !_fromDispatch),
+          if (_fromDispatch)
+            fields.text(_email, l.driverNo, field: 'email', enabled: false)
+          else
+            fields.text(_email, l.email, field: 'email', required: true, keyboard: TextInputType.emailAddress, validate: fields.email),
+          fields.text(_phone, l.phone, field: 'phone', keyboard: TextInputType.phone, enabled: !_fromDispatch),
+          fields.text(_license, l.licenseNo, field: 'licenseNo', required: !_fromDispatch),
+          if (!_fromDispatch) fields.text(_dispatchCode, l.dispatchCode, field: 'dispatchCode', helper: l.dispatchCodeHint),
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: OutlinedButton.icon(

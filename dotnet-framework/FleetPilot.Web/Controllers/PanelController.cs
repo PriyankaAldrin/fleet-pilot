@@ -26,6 +26,9 @@ namespace FleetPilot.Web.Controllers
 
     public class ClientPage
     {
+        /// <summary>The names shown in step 4. TablesUsed says whether they are in use.</summary>
+        public TableMap Tables { get; set; }
+        public bool TablesUsed { get; set; }
         public Client Client { get; set; }
         public ClientForm Form { get; set; }
         public string NewKey { get; set; }
@@ -148,6 +151,15 @@ namespace FleetPilot.Web.Controllers
         public ActionResult Active(int id, bool active) => Run(id, "active", new ClientPage(), () => Clients.SetActive(id, active));
 
         [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Tables(int id, bool use, TableMap map)
+        {
+            var page = new ClientPage { Tables = map, TablesUsed = use };
+            try { ViewBag.Ok = Clients.SaveTables(id, use ? map : null); }
+            catch (AppError ex) { ViewBag.Error = ex.Message; }
+            return Show(id, page);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
         public ActionResult Key(int id)
         {
             Response.Cache.SetNoStore();
@@ -189,6 +201,12 @@ namespace FleetPilot.Web.Controllers
             }
             if (page.Form == null)
                 page.Form = page.Client == null ? new ClientForm { Encrypt = true } : Clients.ToForm(page.Client);
+            if (page.Tables == null)
+            {
+                page.Tables = TableMap.Of(page.Client);
+                page.TablesUsed = page.Tables != null;
+                if (page.Tables == null) page.Tables = new TableMap();
+            }
             return View("Client", page);
         }
     }

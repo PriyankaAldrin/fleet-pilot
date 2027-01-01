@@ -35,13 +35,18 @@ namespace FleetPilot.Web.Api
             Client = client;
             Caller = caller;
             Time = new ClientTime(client.TimeZone);
-            Db = new ClientDb(ClientAdmin.ConnectionOf(client), caller);
+            Tables = TableMap.Of(client);
+            var connection = ClientAdmin.ConnectionOf(client);
+            ClientAdmin.EnsureCurrentTables(connection);
+            Db = new ClientDb(connection, caller);
         }
 
         public Client Client { get; }
         /// <summary>Null for the dispatch system and during sign in.</summary>
         public Caller Caller { get; }
         public ClientTime Time { get; }
+        /// <summary>The client's own tables, or null when it only uses Fleet Pilot's.</summary>
+        public TableMap Tables { get; }
         public ClientDb Db { get; }
 
         public void Dispose() => Db.Dispose();
