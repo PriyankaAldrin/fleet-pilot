@@ -48,6 +48,7 @@ builder.Services.AddDbContext<AppDbContext>((sp, o) => sp.GetRequiredService<IDa
     // "dotnet ef" builds the model without a signed-in client.
     .Configure(o, EF.IsDesignTime ? "Server=design-time" : sp.GetRequiredService<ICurrentClient>().Require().ConnectionString,
         AppDbContext.Schema));
+builder.Services.AddSingleton<MasterDatabase>();
 builder.Services.AddScoped<ICurrentClient, CurrentClient>();
 builder.Services.AddScoped<IClientDirectory, ClientDirectory>();
 builder.Services.AddScoped<ClientAdminService>();
@@ -189,6 +190,10 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
 
+// Tests create their own databases.
+var testing = app.Environment.IsEnvironment("Testing");
+if (!testing) app.UseMiddleware<MasterDatabaseMiddleware>();
+
 if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
@@ -202,23 +207,10 @@ app.UseMiddleware<CurrentClientMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.MapRazorPages();
-app.MapGet("/", () => Results.Redirect("/panel")).ExcludeFromDescription();
 app.MapHealthChecks("/health");
 
-if (!app.Environment.IsEnvironment("Testing"))
-{
-    try
-    {
-        await DbInitializer.InitializeAsync(app.Services, config.GetValue("Database:MigrateOnStartup", true));
-    }
-    catch (Exception ex)
-    {
-        // On IIS nobody sees the console, so the reason has to reach the log file.
-        app.Logger.LogCritical(ex, "Could not open the master database. Check ConnectionStrings:Master.");
-        await Log.CloseAndFlushAsync();
-        throw;
-    }
-}
+// Prepared before the first visitor. If it fails, the site still opens and says why.
+if (!testing) await app.Services.GetRequiredService<MasterDatabase>().PrepareAsync();
 
 app.Run();
 

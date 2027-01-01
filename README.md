@@ -105,17 +105,18 @@ cd backend/src/FleetPilot.Api
 dotnet run            # http://0.0.0.0:5080, panel at http://localhost:5080/panel, Swagger at /swagger
 ```
 
-`appsettings.Development.json` points at a local SQL Server (`localhost,1433`, user `sa`) and seeds
-the panel sign in `owner@fleetpilot.local` / `ChangeMe123!`. 
+Set `ConnectionStrings:Master` in `appsettings.json` first. `appsettings.Development.json` seeds the
+panel sign in `owner@fleetpilot.local` / `ChangeMe123!`. 
 
 **Visual Studio on Windows** (see also [docs/RUN_ON_WINDOWS.md](docs/RUN_ON_WINDOWS.md)): open `backend/FleetPilot.sln`, choose **IIS Express** next to the green
-Run button and press F5. The panel opens in your browser with no command window. Use the `http` profile
+Run button and press F5. The home page opens in your browser with no command window. Use the `http` profile
 instead when a phone has to reach the API, because IIS Express only answers this computer.
 
 With `dotnet run`, the window is the web server: leave it open and go to http://localhost:5080. On IIS
 there is no window.
 
-To try it without installing SQL Server:
+To try it without installing SQL Server, run this and use
+`Server=localhost,1433;Database=FleetPilotMaster;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True`:
 
 ```bash
 docker run -d -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Your_strong_password1' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest

@@ -193,43 +193,35 @@ password `Your_strong_password1`), so there's nothing to change in step 4.2.
 
 ```bash
 cd ~/fleet-pilot/backend/src/FleetPilot.Api
-open -e appsettings.Development.json
+open -e appsettings.json
 ```
 
 This opens the file in TextEdit. You can also use VS Code if you have it.
 
 ### 4.2 Fill in your values
 
+Near the top, replace the `Master` connection string with yours:
+
 ```json
-{
   "ConnectionStrings": {
     "Master": "Server=YOUR_SQL_SERVER,1433;Database=FleetPilotMaster;User Id=YOUR_USER;Password=YOUR_PASSWORD;TrustServerCertificate=True"
   },
-  "Master": {
-    "EncryptionKey": "dev-only-encryption-key-change-me-0123456789"
-  },
-  "Jwt": {
-    "SigningKey": "dev-only-signing-key-change-me-0123456789abcdef"
-  },
-  "PanelAdmin": {
-    "Email": "you@yourcompany.com",
-    "Password": "ChangeMe123!"
-  },
-  "Swagger": {
-    "Enabled": true
-  }
-}
 ```
+
+For Docker (3B), use `Server=localhost,1433;Database=FleetPilotMaster;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True`.
+
+The test keys and your first panel sign in (`owner@fleetpilot.local` / `ChangeMe123!`) are already in
+`appsettings.Development.json`.
 
 | Setting | What it does |
 | --- | --- |
-| `ConnectionStrings:Master` | Where the panel's own database is. Keep `TrustServerCertificate=True` unless your server has a trusted certificate. For a named instance, write `Server=HOST\\INSTANCE`. If you chose Docker (3B), leave it as it is. |
+| `ConnectionStrings:Master` | Where the panel's own database is. Keep `TrustServerCertificate=True` unless your server has a trusted certificate. For a named instance, write `Server=HOST\\INSTANCE`. |
 | `Jwt:SigningKey` | Signs login tokens. Any 32+ character string is fine for testing. For a real server, generate one with `openssl rand -base64 48`. |
 | `Master:EncryptionKey` | Encrypts the clients' database passwords. Any 32+ character string is fine for testing. |
 | `PanelAdmin` | Your sign in for the client panel. It's only created when there is none yet. |
 
 > Keep real passwords out of git. Before you commit anything, undo your edits to this file with
-> `git checkout -- appsettings.Development.json`.
+> `git checkout -- appsettings.json`.
 
 Save the file and close TextEdit. If TextEdit turns your straight quotes into curly quotes, turn
 that off under TextEdit → Settings → *Smart quotes*.
@@ -245,7 +237,7 @@ The first run downloads packages and takes a minute. You should then see somethi
 
 ```
 [INF] Applying master database migrations
-[INF] Created panel user you@yourcompany.com. Change this password after the first sign in.
+[INF] Created panel user owner@fleetpilot.local. Change this password after the first sign in.
 [INF] Now listening on: http://0.0.0.0:5080
 ```
 

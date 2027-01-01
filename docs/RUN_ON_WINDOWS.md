@@ -51,8 +51,8 @@ The site does not start while a key still says `CHANGE_ME`.
 
 ### 5. Open it
 
-In IIS Manager, select the site and click **Browse**, or go to http://localhost:5080. The panel's sign
-in page opens. The first time can take half a minute.
+In IIS Manager, select the site and click **Browse**, or go to http://localhost:5080. The home page
+opens; choose **Clients** to sign in. The first time can take half a minute.
 
 For real use, add an **https** binding with a certificate under **Bindings**, because passwords would
 otherwise travel unencrypted. Firewall and Azure details are in
@@ -68,11 +68,14 @@ Stop the site in IIS Manager, copy the new files over the old ones **except
 ## B. Visual Studio
 
 1. Open `backend\FleetPilot.sln` in Visual Studio 2022 with the *ASP.NET and web development* workload.
-2. Open `appsettings.Development.json` in the `FleetPilot.Api` project and set `Master` under
-   `ConnectionStrings` to your SQL Server. The panel sign in is also in that file.
+2. Open `appsettings.json` in the `FleetPilot.Api` project and set `Master` under `ConnectionStrings` to
+   your SQL Server. This is the only place for it. Examples:
+   - SQL user: `Server=MY-PC\\SQLEXPRESS;Database=FleetPilotMaster;User Id=sa;Password=...;TrustServerCertificate=True`
+   - Your Windows account: `Server=MY-PC\\SQLEXPRESS;Database=FleetPilotMaster;Trusted_Connection=True;TrustServerCertificate=True`
 3. Click the small arrow next to the green Run button and choose **IIS Express**. The profiles called
    `http` and `https` are the ones that open a command window.
-4. Press **F5**. The panel opens in your browser.
+4. Press **F5**. The home page opens in your browser. Choose **Clients** and sign in with `owner@fleetpilot.local` and
+   `ChangeMe123!`, then change the password.
 
 **To publish to IIS from here:** right-click the `FleetPilot.Api` project → **Publish** → **Folder**,
 choose a folder → **Publish**. Copy the result to `C:\inetpub\fleetpilot` as in A.2. This does not include
@@ -84,7 +87,8 @@ choose a folder → **Publish**. Copy the result to `C:\inetpub\fleetpilot` as i
 
 | You see | Do |
 | --- | --- |
+| **The panel can't connect to its database** | The page says what SQL Server answered and what to check. |
 | **HTTP 500.19** | The Hosting Bundle is missing, or IIS was installed after it. Install it again and choose *Repair*. |
-| **HTTP 500.30** | The site could not start. Open the newest file in `C:\FleetPilotData\logs`. If there is none, open **Event Viewer** → Windows Logs → **Application** and read the newest error. It is usually the connection string or a key that is too short. |
+| **HTTP 500.30** | The site could not start. Open the newest file in `C:\FleetPilotData\logs`. If there is none, open **Event Viewer** → Windows Logs → **Application** and read the newest error. It is usually a key that still says `CHANGE_ME` or is too short. |
 | **Login failed for user** | The SQL user or password is wrong, or the user has no access to `FleetPilotMaster`. |
 | **Port already in use** | Something else uses 5080. Stop it, or choose another port. |
