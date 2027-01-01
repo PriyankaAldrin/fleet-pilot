@@ -237,6 +237,9 @@ public class ApiTests : IClassFixture<ApiFactory>, IAsyncLifetime
     public async Task The_panel_needs_its_own_sign_in()
     {
         var options = new WebApplicationFactoryClientOptions { AllowAutoRedirect = false };
+        var root = await _factory.CreateClient(options).GetAsync("/");
+        root.Headers.Location!.ToString().Should().Be("/panel");
+
         var anonymous = await _factory.CreateClient(options).GetAsync("/panel");
         anonymous.StatusCode.Should().Be(HttpStatusCode.Redirect);
         anonymous.Headers.Location!.ToString().Should().Contain("/panel/login");

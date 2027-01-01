@@ -202,10 +202,23 @@ app.UseMiddleware<CurrentClientMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.MapRazorPages();
+app.MapGet("/", () => Results.Redirect("/panel")).ExcludeFromDescription();
 app.MapHealthChecks("/health");
 
 if (!app.Environment.IsEnvironment("Testing"))
-    await DbInitializer.InitializeAsync(app.Services, config.GetValue("Database:MigrateOnStartup", true));
+{
+    try
+    {
+        await DbInitializer.InitializeAsync(app.Services, config.GetValue("Database:MigrateOnStartup", true));
+    }
+    catch (Exception ex)
+    {
+        // On IIS nobody sees the console, so the reason has to reach the log file.
+        app.Logger.LogCritical(ex, "Could not open the master database. Check ConnectionStrings:Master.");
+        await Log.CloseAndFlushAsync();
+        throw;
+    }
+}
 
 app.Run();
 

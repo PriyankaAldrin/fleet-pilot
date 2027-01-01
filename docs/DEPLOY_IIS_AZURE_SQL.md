@@ -8,6 +8,8 @@ then talks to that server instead of your Mac.
 iPhone (Fleet Pilot app) ──internet/https──▶ IIS server (Fleet Pilot API) ──▶ Azure SQL
 ```
 
+> **Prefer no command windows?** Use [RUN_ON_WINDOWS.md](RUN_ON_WINDOWS.md) with the ready-made zip.
+
 There are two kinds of database:
 
 - **Master**, one for you: the list of clients, their encrypted connection details and who can open
@@ -132,12 +134,11 @@ Create two folders, one for the program and one for data that must survive updat
 
 ```bat
 mkdir C:\inetpub\fleetpilot
-mkdir D:\FleetPilotData\photos
-mkdir D:\FleetPilotData\logs
+mkdir C:\FleetPilotData\photos
+mkdir C:\FleetPilotData\logs
 ```
 
-If the server has no `D:` drive, use `C:\FleetPilotData` and change the paths in section 5 to
-match. Odometer photos are stored in `photos`, so back that folder up. If you'd rather keep photos
+To use another drive, change the paths in section 5 to match. Odometer photos are stored in `photos`, so back that folder up. If you'd rather keep photos
 in Azure, see the **Storage** note in section 5.
 
 ---
@@ -209,7 +210,7 @@ a host name or use a different port.
 The application pool needs to write photos and logs:
 
 ```bat
-icacls "D:\FleetPilotData" /grant "IIS AppPool\FleetPilot:(OI)(CI)M"
+icacls "C:\FleetPilotData" /grant "IIS AppPool\FleetPilot:(OI)(CI)M"
 icacls "C:\inetpub\fleetpilot" /grant "IIS AppPool\FleetPilot:(OI)(CI)RX"
 ```
 
@@ -240,14 +241,14 @@ icacls "C:\inetpub\fleetpilot" /grant "IIS AppPool\FleetPilot:(OI)(CI)RX"
   },
   "Storage": {
     "Provider": "Local",
-    "LocalPath": "D:\\FleetPilotData\\photos"
+    "LocalPath": "C:\\FleetPilotData\\photos"
   },
   "Serilog": {
     "WriteTo": [
       { "Name": "Console" },
       {
         "Name": "File",
-        "Args": { "path": "D:\\FleetPilotData\\logs\\fleetpilot-.log", "rollingInterval": "Day", "retainedFileCountLimit": 30 }
+        "Args": { "path": "C:\\FleetPilotData\\logs\\fleetpilot-.log", "rollingInterval": "Day", "retainedFileCountLimit": 30 }
       }
     ]
   },
@@ -295,7 +296,7 @@ it.
    database and your panel sign in.
 
 3. Open `/swagger` on the same address. You should see the **Fleet Pilot API** page.
-4. Check the log, `D:\FleetPilotData\logs\fleetpilot-<date>.log`. You should see:
+4. Check the log, `C:\FleetPilotData\logs\fleetpilot-<date>.log`. You should see:
 
 ```
 Applying master database migrations
@@ -395,7 +396,7 @@ the newest `stdout_*.log` in that folder. Turn it back off afterwards.
 | Log: **Cannot open server ... Client with IP address 'x.x.x.x' is not allowed** | Add that exact IP to the Azure SQL firewall (1.3). It can take up to 5 minutes to apply. |
 | Log: **Login failed for user 'fleetpilot_api'** | Wrong user or password in the connection string, or the user was created in `master` instead of the `FleetPilotMaster` database. Re-run 1.2 inside `FleetPilotMaster`. |
 | Log: **CREATE TABLE permission denied** | The user isn't `db_owner`. Re-run the `ALTER ROLE` line in 1.2, or use section 9. |
-| Log: **Access to the path 'D:\FleetPilotData\...' is denied** | Re-run the `icacls` commands in 4.4 with the folder you actually used. |
+| Log: **Access to the path 'C:\FleetPilotData\...' is denied** | Re-run the `icacls` commands in 4.4 with the folder you actually used. |
 | Log: **Master:EncryptionKey must be at least 32 characters** | Add the `Master` section to `appsettings.Production.json` (section 5). |
 | Panel: **'...' is not a known time zone** | Use `Asia/Dubai` or the Windows name `Arabian Standard Time`. |
 | **HTTP 500.32**, *failed to load dll* | The app pool has *Enable 32-Bit Applications* set to True. Set it to False (4.2). |
