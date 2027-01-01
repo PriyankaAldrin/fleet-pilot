@@ -38,8 +38,15 @@ Send the key with every call, in the `X-Api-Key` header. Keep it on the server, 
 
 ## C# example
 
+Works in .NET Framework 4.6.1 or later and in newer .NET. It needs the `Newtonsoft.Json` package and, in .NET Framework,
+a reference to `System.Net.Http`.
+
 ```csharp
-using System.Net.Http.Json;
+using System;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 public sealed class FleetPilotClient
 {
@@ -51,8 +58,9 @@ public sealed class FleetPilotClient
         _http.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
     }
 
-    public Task SendBookingAsync(string reference, string driverCode, DateTime pickupTime, string pickup, string? dropoff) =>
-        PostAsync("/api/v1/dispatch/bookings", new
+    public Task SendBookingAsync(string reference, string driverCode, DateTime pickupTime, string pickup, string dropoff)
+    {
+        return PostAsync("/api/v1/dispatch/bookings", new
         {
             reference,
             driverCode,
@@ -60,15 +68,20 @@ public sealed class FleetPilotClient
             pickupLocation = pickup,
             dropoffLocation = dropoff,
         });
+    }
 
-    public Task CancelBookingAsync(string reference) =>
-        PostAsync("/api/v1/dispatch/bookings/cancel", new { reference });
+    public Task CancelBookingAsync(string reference)
+    {
+        return PostAsync("/api/v1/dispatch/bookings/cancel", new { reference });
+    }
 
     private async Task PostAsync(string path, object body)
     {
-        var response = await _http.PostAsJsonAsync(path, body);
+        var json = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
+        var response = await _http.PostAsync(path, json).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"Fleet Pilot answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+            throw new InvalidOperationException("Fleet Pilot answered " + (int)response.StatusCode + ": " +
+                await response.Content.ReadAsStringAsync().ConfigureAwait(false));
     }
 }
 ```
