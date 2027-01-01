@@ -9,6 +9,9 @@ namespace FleetPilot.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser, IClock clock)
     : DbContext(options)
 {
+    /// <summary>Our tables live in their own schema, so they can share a database with the client's dispatch system.</summary>
+    public const string Schema = "fleetpilot";
+
     private static readonly HashSet<string> SensitiveProperties = new(StringComparer.OrdinalIgnoreCase)
     {
         nameof(User.PasswordHash),
@@ -18,11 +21,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Driver> Drivers => Set<Driver>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<Shift> Shifts => Set<Shift>();
+    public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder b) =>
+        b.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.HasDefaultSchema(Schema);
+
         b.Entity<User>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(150).IsRequired();
@@ -38,6 +47,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.HasKey(x => x.UserId);
             e.Property(x => x.LicenseNo).HasMaxLength(50).IsRequired();
+            e.Property(x => x.DispatchCode).HasMaxLength(50);
+            e.HasIndex(x => x.DispatchCode);
             e.HasOne(x => x.User).WithOne(x => x.Driver).HasForeignKey<Driver>(x => x.UserId);
         });
 
@@ -70,6 +81,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Vehicle).WithMany(x => x.Shifts).HasForeignKey(x => x.VehicleId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Booking>(e =>
+        {
+            e.Property(x => x.Reference).HasMaxLength(50).IsRequired();
+            e.Property(x => x.PickupLocation).HasMaxLength(500).IsRequired();
+            e.Property(x => x.DropoffLocation).HasMaxLength(500);
+            e.Property(x => x.PassengerName).HasMaxLength(150);
+            e.Property(x => x.PassengerPhone).HasMaxLength(30);
+            e.Property(x => x.Notes).HasMaxLength(1000);
+            // Checked on every update, so a driver cannot accept a booking that dispatch just moved or cancelled.
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            e.Property(x => x.DriverId).IsConcurrencyToken();
+            e.HasIndex(x => x.Reference).IsUnique();
+            e.HasIndex(x => new { x.DriverId, x.Status });
+            e.HasIndex(x => x.UpdatedAt);
+            e.HasOne(x => x.Driver).WithMany().HasForeignKey(x => x.DriverId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Shift).WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<RefreshToken>(e =>
@@ -141,6 +170,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
                 case Vehicle v:
                     if (entry.State == EntityState.Added) v.CreatedAt = now;
                     else if (entry.State == EntityState.Modified) v.UpdatedAt = now;
+                    break;
+                case Booking k:
+                    if (entry.State == EntityState.Added) k.CreatedAt = now;
+                    if (entry.State is EntityState.Added or EntityState.Modified) k.UpdatedAt = now;
                     break;
                 case Shift s:
                     if (entry.State == EntityState.Added) s.CreatedAt = now;

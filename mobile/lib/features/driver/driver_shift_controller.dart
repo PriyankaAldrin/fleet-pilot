@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/api_client.dart';
 import '../../core/models.dart';
+import '../auth/auth_controller.dart';
 import '../odometer/odometer_capture.dart';
 import '../sync/offline_queue.dart';
 
@@ -69,11 +70,14 @@ class CurrentShift {
 }
 
 class DriverShiftState {
-  const DriverShiftState({this.current, this.pending = const [], this.offline = false, this.lastShift});
+  const DriverShiftState({this.current, this.pending = const [], this.offline = false, this.lastShift, this.checked = false});
 
   final CurrentShift? current;
   final List<PendingOp> pending;
   final bool offline;
+
+  /// True once the server has said whether there is an active shift.
+  final bool checked;
 
   /// The shift that was just completed, to show a summary.
   final Shift? lastShift;
@@ -92,10 +96,15 @@ class DriverShiftController extends AsyncNotifier<DriverShiftState> {
 
   @override
   Future<DriverShiftState> build() async {
-    _connectivity ??= Connectivity().onConnectivityChanged.listen((r) {
+    // Start again for each user, so one driver never sees another's shift.
+    final user = ref.watch(currentUserProvider.select((u) => (u?.id, u?.isAdmin)));
+    if (user.$1 == null || user.$2 == true) return const DriverShiftState();
+
+    _connectivity = Connectivity().onConnectivityChanged.listen((r) {
       if (!r.contains(ConnectivityResult.none)) refresh();
     });
-    ref.onDispose(() => _connectivity?.cancel());
+    final subscription = _connectivity;
+    ref.onDispose(() => subscription?.cancel());
 
     final cached = await _loadCurrent();
     final pending = await _queue.all();
@@ -116,7 +125,7 @@ class DriverShiftController extends AsyncNotifier<DriverShiftState> {
         current = res.statusCode == 204 || res.data == null ? null : CurrentShift.fromShift(Shift.fromJson(res.data!));
         await _saveCurrent(current);
       }
-      state = AsyncData(DriverShiftState(current: current, pending: pending, lastShift: before.lastShift));
+      state = AsyncData(DriverShiftState(current: current, pending: pending, lastShift: before.lastShift, checked: pending.isEmpty));
     } on ApiException catch (e) {
       // Keep showing what we know; the next refresh tries again.
       state = AsyncData(DriverShiftState(

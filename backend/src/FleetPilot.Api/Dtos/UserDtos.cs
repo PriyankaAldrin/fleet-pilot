@@ -19,7 +19,8 @@ public record DriverDto(
     string LicenseNo,
     DateOnly? LicenseExpiry,
     bool IsActive,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? DispatchCode);
 
 public record CreateDriverRequest(
     string Name,
@@ -28,7 +29,8 @@ public record CreateDriverRequest(
     string Password,
     string LicenseNo,
     DateOnly? LicenseExpiry,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? DispatchCode = null);
 
 public record UpdateDriverRequest(
     string Name,
@@ -37,7 +39,8 @@ public record UpdateDriverRequest(
     string LicenseNo,
     DateOnly? LicenseExpiry,
     bool IsActive,
-    string? NewPassword);
+    string? NewPassword,
+    string? DispatchCode = null);
 
 public record UserListQuery : PageQuery
 {

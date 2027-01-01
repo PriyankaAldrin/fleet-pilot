@@ -44,10 +44,12 @@ public sealed class DriverService(
     {
         var email = UserRules.NormalizeEmail(request.Email);
         await UserRules.EnsureEmailFreeAsync(users, email, null, ct);
+        var dispatchCode = await CheckDispatchCodeAsync(request.DispatchCode, null, ct);
         var driver = new Driver
         {
             LicenseNo = request.LicenseNo.Trim(),
             LicenseExpiry = request.LicenseExpiry,
+            DispatchCode = dispatchCode,
             User = new User
             {
                 Name = request.Name.Trim(),
@@ -68,6 +70,7 @@ public sealed class DriverService(
         var driver = await Load(id, ct);
         var email = UserRules.NormalizeEmail(request.Email);
         await UserRules.EnsureEmailFreeAsync(users, email, id, ct);
+        driver.DispatchCode = await CheckDispatchCodeAsync(request.DispatchCode, id, ct);
 
         driver.User.Name = request.Name.Trim();
         driver.User.Email = email;
@@ -85,10 +88,21 @@ public sealed class DriverService(
         var driver = await Load(id, ct);
         if (await shifts.Query().AnyAsync(s => s.DriverId == id && s.Status == ShiftStatus.Active, ct))
             throw new BusinessRuleException("This driver has an active shift. End it before deleting the driver.");
-        users.Remove(driver.User); // soft delete keeps the shift history for reports
+        // Kept for the reports. Not users.Remove: that would also delete the driver's row, which the shifts refer to.
+        driver.User.IsDeleted = true;
+        driver.User.DeletedAt = DateTime.UtcNow;
         await uow.SaveChangesAsync(ct);
     }
 
     private async Task<Driver> Load(int id, CancellationToken ct) =>
         await Active.FirstOrDefaultAsync(d => d.UserId == id, ct) ?? throw NotFoundException.For("Driver", id);
+
+    private async Task<string?> CheckDispatchCodeAsync(string? code, int? exceptId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return null;
+        code = code.Trim();
+        if (await Active.AnyAsync(d => d.DispatchCode == code && d.UserId != exceptId, ct))
+            throw new ConflictException($"Another driver already has the dispatch code {code}.");
+        return code;
+    }
 }

@@ -1,0 +1,34 @@
+@model System.Collections.Generic.List<FleetPilot.Web.Controllers.ApiGroup>
+@{ ViewBag.Title = "API"; }
+<h1>API</h1>
+<section>
+    <h2>Send a booking from the dispatch system</h2>
+    <p>Create the client's key under <a href="/panel">Clients</a> and send it in the <code>X-Api-Key</code> header:</p>
+    <pre>POST @Request.Url.GetLeftPart(UriPartial.Authority)/api/v1/dispatch/bookings
+X-Api-Key: the client's key
+Content-Type: application/json
+
+{
+  "reference": "BK1001",
+  "driverCode": "D-7",
+  "pickupTime": "2027-01-02T09:00:00",
+  "pickupLocation": "DXB Terminal 3",
+  "dropoffLocation": "Downtown",
+  "passengerName": "A. Guest"
+}</pre>
+    <p class="muted">The driver code is set on the driver in the app. Sending the same reference again updates the booking. The other addresses use the token from sign in.</p>
+</section>
+@foreach (var group in Model)
+{
+    <section>
+        <h2>@group.Name</h2>
+        <div class="scroll"><table>
+            <tbody>
+            @foreach (var address in group.Addresses)
+            {
+                <tr><td style="width:90px"><strong>@address.Key</strong></td><td><code>@address.Value</code></td></tr>
+            }
+            </tbody>
+        </table></div>
+    </section>
+}

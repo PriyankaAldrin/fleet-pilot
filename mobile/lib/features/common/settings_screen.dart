@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth/auth_controller.dart';
+import '../driver/driver_sign_out.dart';
 import 'widgets.dart';
 
 /// Selected UI language. null follows the phone's language.
@@ -64,7 +65,7 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.logout),
           title: Text(l.signOut),
-          onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+          onTap: () => signOutWithOdometer(context, ref),
         ),
       ]),
     );

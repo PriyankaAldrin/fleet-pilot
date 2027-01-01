@@ -46,18 +46,18 @@ public sealed class OcrOptions
     public string? AzureKey { get; set; }
 }
 
-public sealed class CompanyOptions
+public sealed class MasterOptions
 {
-    public const string Section = "Company";
-    public string Name { get; set; } = "Fleet Pilot";
-    /// <summary>Time zone used for "today" and for report date ranges, e.g. "Asia/Dubai" or "America/Toronto".</summary>
-    public string TimeZone { get; set; } = "UTC";
+    public const string Section = "Master";
+    /// <summary>At least 32 characters. Encrypts the clients' connection strings. Losing it means re-entering them.</summary>
+    public string EncryptionKey { get; set; } = string.Empty;
 }
 
-public sealed class SeedAdminOptions
+/// <summary>The first person who can sign in to the client panel.</summary>
+public sealed class PanelAdminOptions
 {
-    public const string Section = "SeedAdmin";
-    public string Name { get; set; } = "Administrator";
+    public const string Section = "PanelAdmin";
+    public string Name { get; set; } = "Owner";
     public string? Email { get; set; }
     public string? Password { get; set; }
 }

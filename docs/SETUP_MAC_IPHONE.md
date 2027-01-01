@@ -128,7 +128,7 @@ The app is on the pull request branch until it's merged into `main`.
 cd ~
 git clone https://github.com/PriyankaAldrin/fleet-pilot.git
 cd fleet-pilot
-git checkout feature/shift-tracking-app
+git checkout claude/project-thread-p9wcfl
 ```
 
 GitHub will ask you to sign in because the repository is private. Use your GitHub username and a
@@ -193,41 +193,35 @@ password `Your_strong_password1`), so there's nothing to change in step 4.2.
 
 ```bash
 cd ~/fleet-pilot/backend/src/FleetPilot.Api
-open -e appsettings.Development.json
+open -e appsettings.json
 ```
 
 This opens the file in TextEdit. You can also use VS Code if you have it.
 
 ### 4.2 Fill in your values
 
+Near the top, replace the `Master` connection string with yours:
+
 ```json
-{
   "ConnectionStrings": {
-    "Default": "Server=YOUR_SQL_SERVER,1433;Database=FleetPilot;User Id=YOUR_USER;Password=YOUR_PASSWORD;TrustServerCertificate=True"
+    "Master": "Server=YOUR_SQL_SERVER,1433;Database=FleetPilotMaster;User Id=YOUR_USER;Password=YOUR_PASSWORD;TrustServerCertificate=True"
   },
-  "Jwt": {
-    "SigningKey": "dev-only-signing-key-change-me-0123456789abcdef"
-  },
-  "SeedAdmin": {
-    "Email": "you@yourcompany.com",
-    "Password": "ChangeMe123!"
-  },
-  "Swagger": {
-    "Enabled": true
-  }
-}
 ```
+
+For Docker (3B), use `Server=localhost,1433;Database=FleetPilotMaster;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True`.
+
+The test keys and your first panel sign in (`owner@fleetpilot.local` / `ChangeMe123!`) are already in
+`appsettings.Development.json`.
 
 | Setting | What it does |
 | --- | --- |
-| `ConnectionStrings:Default` | Where the database is. Keep `TrustServerCertificate=True` unless your server has a trusted certificate. For a named instance, write `Server=HOST\\INSTANCE`. If you chose Docker (3B), leave it as it is. |
+| `ConnectionStrings:Master` | Where the panel's own database is. Keep `TrustServerCertificate=True` unless your server has a trusted certificate. For a named instance, write `Server=HOST\\INSTANCE`. |
 | `Jwt:SigningKey` | Signs login tokens. Any 32+ character string is fine for testing. For a real server, generate one with `openssl rand -base64 48`. |
-| `SeedAdmin` | Your first admin login. It's only created when the database has no admin yet. |
-
-The company time zone is already set to `Asia/Dubai` in `appsettings.json`.
+| `Master:EncryptionKey` | Encrypts the clients' database passwords. Any 32+ character string is fine for testing. |
+| `PanelAdmin` | Your sign in for the client panel. It's only created when there is none yet. |
 
 > Keep real passwords out of git. Before you commit anything, undo your edits to this file with
-> `git checkout -- appsettings.Development.json`.
+> `git checkout -- appsettings.json`.
 
 Save the file and close TextEdit. If TextEdit turns your straight quotes into curly quotes, turn
 that off under TextEdit → Settings → *Smart quotes*.
@@ -242,13 +236,13 @@ dotnet run
 The first run downloads packages and takes a minute. You should then see something like:
 
 ```
-[INF] Applying database migrations
-[INF] Created seed admin you@yourcompany.com. Change this password after the first sign in.
+[INF] Applying master database migrations
+[INF] Created panel user owner@fleetpilot.local. Change this password after the first sign in.
 [INF] Now listening on: http://0.0.0.0:5080
 ```
 
-- **Applying database migrations** means the `FleetPilot` database and all tables were created.
-- **Created seed admin** means your admin login exists.
+- **Applying master database migrations** means the `FleetPilotMaster` database was created.
+- **Created panel user** means your panel sign in exists.
 - **0.0.0.0:5080** means the API accepts connections from your iPhone as well as from the Mac.
 
 If macOS asks *"Do you want the application dotnet to accept incoming network connections?"*,
@@ -261,10 +255,24 @@ Leave this Terminal window open while you test. To stop the API, press `Ctrl+C`.
 Open **http://localhost:5080/swagger** in Safari or Chrome on the Mac. You should see the
 **Fleet Pilot API** page listing every endpoint.
 
+Then add a test client, which the app needs before anyone can sign in:
+
+1. Create an empty database for it, for example `TestLimo`. With Docker (3B):
+
+   ```bash
+   docker exec -it $(docker ps -q --filter ancestor=mcr.microsoft.com/mssql/server:2022-latest) /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Your_strong_password1' -Q "CREATE DATABASE TestLimo"
+   ```
+
+2. Open **http://localhost:5080/panel** and sign in with the `PanelAdmin` email and password.
+3. **Add client**: code `test`, your SQL Server (Docker: `localhost,1433`), database `TestLimo`, user and
+   password. For Docker or a server without a trusted certificate, tick **Trust the server's certificate**.
+4. **Save**, then **Test connection**.
+5. Enter the client's first admin and press **Set up tables**.
+
 Optional: try signing in through Swagger.
 
 1. Open **POST /api/v1/auth/login** → *Try it out*.
-2. Enter `{"email":"you@yourcompany.com","password":"ChangeMe123!"}` → *Execute*.
+2. Enter `{"clientCode":"test","email":"ADMIN_EMAIL","password":"ADMIN_PASSWORD"}` → *Execute*.
 3. The response has an `accessToken`. Copy it, click **Authorize** at the top of the page, paste
    it, and you can call any admin endpoint from the browser.
 
@@ -423,8 +431,8 @@ You'll need something to photograph as an "odometer". Any of these works:
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 1 | Sign in with the `SeedAdmin` email and password. | The **Dashboard** opens with six tiles, all showing 0. |
-| 2 | Tap ☰ (top left). | The menu shows Dashboard, Shifts, Drivers, Vehicles, Admins, Reports. |
+| 1 | Sign in with the client code `test` and the admin you entered in the panel (4.4). | The **Dashboard** opens with six tiles, all showing 0. |
+| 2 | Tap ☰ (top left). | The menu shows Dashboard, Rides, Shifts, Drivers, Vehicles, Admins, Reports. |
 | 3 | Settings (⚙ top right) → **Change password**. Enter a new password with at least 8 characters, a letter and a number. | "Password changed", and you're signed out. Sign in again with the new password. |
 
 ### 8.2 Admin: vehicles
@@ -450,7 +458,7 @@ You'll need something to photograph as an "odometer". Any of these works:
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 13 | Settings → **Sign out**. Sign in as the driver from step 8. | **My shift** screen: "You are not on a shift". |
+| 13 | Settings → **Sign out**. Sign in as the driver from step 8. | The app goes straight to **Select vehicle**. Go back to see **My shift**: "You are not on a shift". |
 | 14 | Tap **Start shift**. | The list shows both vehicles, each with its last odometer. |
 | 15 | Tap **DXB A 1234**. | The camera opens straight away. Allow **Camera** and **Location** when asked. There's no option to choose from the photo library. |
 | 16 | Photograph your "odometer" showing **45210**. | The photo appears, then "Reading the odometer…", then **45210** is filled in. |
@@ -475,7 +483,7 @@ The shift will then be flagged for review, which is the expected behaviour.
 | # | Do | Expected |
 | --- | --- | --- |
 | 24 | Start another shift on **DXB A 1234** (odometer 45390). | Started. |
-| 25 | Sign out. Sign in as **admin**. Dashboard → **Active now** = 1, and the shift is listed under **On the road**. | — |
+| 25 | Tap Settings → **Sign out**. The odometer camera opens first; cancel it, and you are still signed in and on the shift. Now sign in as **admin** on another phone or the iOS Simulator. Dashboard → **Active now** = 1, and the shift is listed under **On the road**. | — |
 | 26 | Vehicles → DXB A 1234 shows **In use**. Try to delete it. | Error: the vehicle is in an active shift. |
 
 ### 8.7 Admin: review a flagged reading
@@ -524,7 +532,20 @@ Choosing a vehicle needs the server, so start the shift while you're online.
 | 44 | Reports → All vehicles. | The deleted vehicle only appears if it had shifts in the period, so history is kept. |
 | 45 | Try signing in as a driver you **deactivated** (Drivers → open → Active off → Save). | "This account is disabled". |
 
-### 8.12 What to look at on the Mac
+### 8.12 Rides from dispatch
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 46 | In the panel, open the client → **Create new key** and copy it. As admin in the app, give a driver the dispatch code `D-7`. | — |
+| 47 | Send a booking from the Mac's Terminal (command below). Keep the driver's app open. | Within 20 seconds: "You have a new ride", and the ride is under **My rides**. |
+| 48 | Tap **Accept ride**, then **Finish ride**. | The ride is accepted, then leaves the list. As admin, **Rides** shows it as Finished. |
+
+```bash
+curl -X POST http://localhost:5080/api/v1/dispatch/bookings -H "X-Api-Key: YOUR_KEY" -H "Content-Type: application/json" \
+  -d '{"reference":"BK1001","driverCode":"D-7","pickupTime":"2027-01-02T09:00:00","pickupLocation":"DXB Terminal 3"}'
+```
+
+### 8.13 What to look at on the Mac
 
 - The Terminal running the API shows a line for every request. Errors appear in red as `ERR`.
 - Log files: `~/fleet-pilot/backend/src/FleetPilot.Api/logs/`
@@ -567,13 +588,13 @@ Expected: `Passed! - Failed: 0, Passed: 59` for the API, then `No issues found!`
 | --- | --- |
 | `dotnet run`: **A network-related or instance-specific error** / **Login failed** | The connection string is wrong or the server can't be reached. Check `nc -vz SERVER 1433`, the user and password, that SQL authentication is on, and that the server name includes the port (`HOST,1433`). For Docker, check `docker ps` shows `fleet-sql` running. |
 | `dotnet run`: **Jwt:SigningKey must be at least 32 characters** | Fill in `Jwt:SigningKey` in `appsettings.Development.json`. |
-| `dotnet run`: **CREATE DATABASE permission denied** | Ask your DBA to create an empty `FleetPilot` database and make your login `db_owner`, then run again. |
+| `dotnet run`: **CREATE DATABASE permission denied** | Ask your DBA to create an empty `FleetPilotMaster` database and make your login `db_owner`, then run again. |
 | `dotnet run`: **address already in use** | Something else uses port 5080. Find it with `lsof -i :5080` and stop it, or run on another port with `dotnet run --urls http://0.0.0.0:5090` (then use 5090 in the app's URL too). |
 | Docker SQL container exits straight away | The password must have upper case, lower case, a number and a symbol, and be 8+ characters. On Apple silicon, turn on the Rosetta setting from step 3B. |
 | Swagger page doesn't load | Check the API is running and you used `http://` (not https) and port 5080. Swagger only shows when `Swagger:Enabled` is true or the environment is Development (the default for `dotnet run`). |
 | iPhone Safari can't open `/health` | 1) Mac and iPhone on the same Wi-Fi? 2) Right IP (`ipconfig getifaddr en0`)? 3) System Settings → Network → **Firewall**: allow `dotnet` or turn the firewall off while testing. 4) Some routers isolate clients; try a personal hotspot from another phone. 5) A VPN on the Mac or iPhone can block local traffic; turn it off. |
 | App: **"Cannot reach the server. Check your connection."** | Same checks as the row above. Also check the URL you passed to `flutter run` has no trailing `/`, and that **Local Network** is allowed for Fleet Pilot (iPhone Settings → Fleet Pilot). |
-| App sign in: **Email or password is incorrect** | The seed admin is only created when no admin exists. If you changed `SeedAdmin` after the first run, the old one is still there. Sign in with the first email, or delete the database and run again. |
+| App sign in: **Client code, email or password is incorrect** | Check the code in `/panel` and that the client shows **Ready**. The app's admin is the one entered under **Set up tables**, not the `PanelAdmin`. |
 | `flutter devices` doesn't list the iPhone | Unlock the phone, use a data cable (not charge-only), tap Trust, and check Developer Mode is on. Open Xcode → Window → Devices and Simulators to see what it reports. |
 | Build error: **No profiles for 'com.fleetpilot.fleetPilot'** or **Signing requires a development team** | Redo step 6.5, part 2: choose your Team and set a unique Bundle Identifier. |
 | Build error mentioning **CocoaPods** / `pod install` | `cd ~/fleet-pilot/mobile/ios && pod repo update && cd .. && flutter clean && flutter pub get`, then run again. |

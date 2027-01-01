@@ -88,6 +88,7 @@ class Vehicle {
     required this.currentOdometer,
     required this.isActive,
     required this.inUse,
+    this.fromDispatch = false,
   });
 
   final int id;
@@ -100,7 +101,14 @@ class Vehicle {
   final bool isActive;
   final bool inUse;
 
-  String get description => '$year $make $model${color == null || color!.isEmpty ? '' : ' · $color'}';
+  /// Comes from the dispatch system, where its plate and make are changed.
+  final bool fromDispatch;
+
+  /// The dispatch system may not know the year, make or model.
+  String get description => [
+        [if (year > 0) '$year', make, model].where((s) => s.isNotEmpty).join(' '),
+        color ?? '',
+      ].where((s) => s.isNotEmpty).join(' · ');
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
         id: j['id'] as int,
@@ -112,6 +120,7 @@ class Vehicle {
         currentOdometer: j['currentOdometer'] as int,
         isActive: j['isActive'] as bool,
         inUse: j['inUse'] as bool? ?? false,
+        fromDispatch: j['fromDispatch'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -124,6 +133,7 @@ class Vehicle {
         'currentOdometer': currentOdometer,
         'isActive': isActive,
         'inUse': inUse,
+        'fromDispatch': fromDispatch,
       };
 }
 
@@ -135,7 +145,9 @@ class Driver {
     this.phone,
     required this.licenseNo,
     this.licenseExpiry,
+    this.dispatchCode,
     required this.isActive,
+    this.fromDispatch = false,
   });
 
   final int id;
@@ -144,7 +156,13 @@ class Driver {
   final String? phone;
   final String licenseNo;
   final DateTime? licenseExpiry;
+
+  /// The driver's code in the dispatch system.
+  final String? dispatchCode;
   final bool isActive;
+
+  /// Comes from the dispatch system, where the name and phone are changed.
+  final bool fromDispatch;
 
   factory Driver.fromJson(Map<String, dynamic> j) => Driver(
         id: j['id'] as int,
@@ -153,7 +171,9 @@ class Driver {
         phone: j['phone'] as String?,
         licenseNo: j['licenseNo'] as String,
         licenseExpiry: j['licenseExpiry'] == null ? null : DateTime.parse(j['licenseExpiry'] as String),
+        dispatchCode: j['dispatchCode'] as String?,
         isActive: j['isActive'] as bool,
+        fromDispatch: j['fromDispatch'] as bool? ?? false,
       );
 }
 
@@ -282,6 +302,60 @@ class Shift {
         flagReasons: ((j['flagReasons'] as List?) ?? const []).cast<String>(),
         reviewedAt: _date(j['reviewedAt']),
         reviewNotes: j['reviewNotes'] as String?,
+      );
+}
+
+enum BookingStatus { assigned, accepted, completed, cancelled }
+
+/// A ride sent by the dispatch system.
+class Booking {
+  Booking({
+    required this.id,
+    required this.reference,
+    required this.driverName,
+    required this.pickupTime,
+    required this.pickupLocation,
+    this.dropoffLocation,
+    this.passengerName,
+    this.passengerPhone,
+    this.passengers,
+    this.notes,
+    required this.status,
+    this.acceptedAt,
+    this.completedAt,
+    this.vehiclePlateNo,
+  });
+
+  final int id;
+  final String reference;
+  final String driverName;
+  final DateTime pickupTime;
+  final String pickupLocation;
+  final String? dropoffLocation;
+  final String? passengerName;
+  final String? passengerPhone;
+  final int? passengers;
+  final String? notes;
+  final BookingStatus status;
+  final DateTime? acceptedAt;
+  final DateTime? completedAt;
+  final String? vehiclePlateNo;
+
+  factory Booking.fromJson(Map<String, dynamic> j) => Booking(
+        id: j['id'] as int,
+        reference: j['reference'] as String,
+        driverName: j['driverName'] as String,
+        pickupTime: _date(j['pickupTime'])!,
+        pickupLocation: j['pickupLocation'] as String,
+        dropoffLocation: j['dropoffLocation'] as String?,
+        passengerName: j['passengerName'] as String?,
+        passengerPhone: j['passengerPhone'] as String?,
+        passengers: j['passengers'] as int?,
+        notes: j['notes'] as String?,
+        status: BookingStatus.values.byName((j['status'] as String).toLowerCase()),
+        acceptedAt: _date(j['acceptedAt']),
+        completedAt: _date(j['completedAt']),
+        vehiclePlateNo: j['vehiclePlateNo'] as String?,
       );
 }
 

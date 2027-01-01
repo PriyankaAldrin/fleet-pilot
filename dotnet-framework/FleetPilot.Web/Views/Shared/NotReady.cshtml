@@ -1,0 +1,20 @@
+@model string
+@{ ViewBag.Title = "Not ready"; }
+<section>
+    <h1>The panel can't open yet</h1>
+    @if (Model == null)
+    {
+        <p>The site is not set up. Open it on the server itself to see why.</p>
+    }
+    else
+    {
+        <pre>@Model</pre>
+        <p>Check these, then refresh this page:</p>
+        <ol>
+            <li>In <code>Web.config</code>, the <code>Master</code> connection string has the same server name, user and
+                password that work in SQL Server Management Studio.</li>
+            <li>SQL Server is running, and its firewall allows this computer.</li>
+            <li>The user may create tables in <code>FleetPilotMaster</code>. On Azure, create that empty database first.</li>
+        </ol>
+    }
+</section>

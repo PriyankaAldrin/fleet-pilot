@@ -1,0 +1,68 @@
+@page "/panel/clients/{id:int}"
+@model FleetPilot.Api.Pages.Panel.ClientModel
+@{ ViewData["Title"] = Model.Client?.Name ?? "Add client"; var c = Model.Client; }
+<p><a href="/panel">Back to clients</a></p>
+<h1>@(c?.Name ?? "Add client")</h1>
+@if (Model.Error is not null) { <div class="msg error" role="alert">@Model.Error</div> }
+@if (Model.NewKey is not null)
+{
+    <div class="msg" role="status">
+        <p><strong>Copy this key now. It is not shown again.</strong></p>
+        <code>@Model.NewKey</code>
+    </div>
+}
+
+<section>
+    <h2>@(c is null ? "Client and database" : "1. Client and database")</h2>
+    <form method="post" asp-page-handler="Save" autocomplete="off">
+        <div class="grid">
+            <label>Client name <input name="Form.Name" value="@Model.Form.Name" required maxlength="150" /></label>
+            <label>Client code <input name="Form.Code" value="@Model.Form.Code" required maxlength="39" placeholder="royal-limo" /></label>
+            <label>Time zone <input name="Form.TimeZone" value="@Model.Form.TimeZone" required /></label>
+            <label>SQL Server <input name="Form.Server" value="@Model.Form.Server" required placeholder="tcp:name.database.windows.net,1433" /></label>
+            <label>Database <input name="Form.Database" value="@Model.Form.Database" required /></label>
+            <label>Database user <input name="Form.DbUser" value="@Model.Form.DbUser" required /></label>
+            <label>Database password <input name="Form.DbPassword" type="password" autocomplete="new-password" @(c is null ? "required" : null) placeholder="@(c is null ? "" : "Leave blank to keep the saved one")" /></label>
+        </div>
+        <label class="check"><input type="checkbox" name="Form.TrustServerCertificate" value="true" checked="@Model.Form.TrustServerCertificate" />
+            Trust the server's certificate (needed for most servers that are not in Azure)</label>
+        <p class="muted">Drivers and admins type the client code when they sign in. The connection is stored encrypted.</p>
+        <button class="btn">Save</button>
+    </form>
+    @if (c is not null)
+    {
+        <form method="post" asp-page-handler="Test" style="margin-top:12px"><button class="btn plain">Test connection</button></form>
+    }
+</section>
+
+@if (c is not null)
+{
+    <section>
+        <h2>2. Tables</h2>
+        <p>@(c.TablesReadyAt is { } at ? $"Ready. Last set up {at:yyyy-MM-dd HH:mm} UTC. Run it again after an update." : "Not set up yet. Sign in does not work until this is done.")</p>
+        <p class="muted">Adds the app's tables to this database in a separate <code>fleetpilot</code> schema. The client's existing tables are not changed.</p>
+        <form method="post" asp-page-handler="SetUp" autocomplete="off">
+            @if (c.TablesReadyAt is null)
+            {
+                <p>The client's first admin for the mobile app:</p>
+                <div class="grid">
+                    <label>Name <input name="adminName" value="@Model.AdminName" /></label>
+                    <label>Email <input name="adminEmail" type="email" value="@Model.AdminEmail" /></label>
+                    <label>Password <input name="adminPassword" type="password" autocomplete="new-password" /></label>
+                </div>
+            }
+            <button class="btn">@(c.TablesReadyAt is null ? "Set up tables" : "Update tables")</button>
+        </form>
+    </section>
+    <section>
+        <h2>3. Dispatch key</h2>
+        <p>@(c.ApiKeyCreatedAt is { } made ? $"Created {made:yyyy-MM-dd HH:mm} UTC. Creating a new one stops the old one." : "The dispatch system needs a key to send bookings for this client.")</p>
+        <form method="post" asp-page-handler="Key"><button class="btn plain">Create new key</button></form>
+    </section>
+    <section>
+        <h2>@(c.IsActive ? "Turn off this client" : "Turn on this client")</h2>
+        <p>@(c.IsActive ? "Nobody from this client can sign in and its bookings are refused. No data is deleted." : "This client is turned off.")</p>
+        <form method="post" asp-page-handler="Active"><input type="hidden" name="active" value="@(c.IsActive ? "false" : "true")" />
+            <button class="btn plain">@(c.IsActive ? "Turn off" : "Turn on")</button></form>
+    </section>
+}

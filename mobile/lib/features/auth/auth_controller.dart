@@ -26,6 +26,9 @@ class AuthController extends Notifier<AuthState> {
   /// Lets go_router re-run its redirect when the auth state changes.
   final changes = ValueNotifier<int>(0);
 
+  /// Set by a real sign in, not a restored session. The driver's home uses it once to ask for the odometer.
+  bool justSignedIn = false;
+
   @override
   AuthState build() {
     final api = ref.read(apiClientProvider);
@@ -57,13 +60,18 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> signIn(String email, String password) async {
+  Future<void> signIn(String clientCode, String email, String password) async {
     final res = await ref.read(apiClientProvider).call(
-          (d) => d.post<Map<String, dynamic>>('/auth/login', data: {'email': email.trim(), 'password': password}),
+          (d) => d.post<Map<String, dynamic>>('/auth/login', data: {
+            'clientCode': clientCode.trim(),
+            'email': email.trim(), 'password': password,
+          }),
         );
     final tokens = AuthTokens.fromJson(res.data!);
     await _tokens.save(tokens.accessToken, tokens.refreshToken);
     await _tokens.saveUser(tokens.user);
+    await _tokens.saveClientCode(clientCode.trim());
+    justSignedIn = true;
     _set(SignedIn(tokens.user));
   }
 

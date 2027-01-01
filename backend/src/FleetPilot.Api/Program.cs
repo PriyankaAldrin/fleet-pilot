@@ -10,6 +10,7 @@ using FleetPilot.Api.Infrastructure.Reports;
 using FleetPilot.Api.Infrastructure.Storage;
 using FleetPilot.Api.Middleware;
 using FleetPilot.Api.Options;
+using FleetPilot.Api.Platform;
 using FleetPilot.Api.Repositories;
 using FleetPilot.Api.Services;
 using FluentValidation;
@@ -29,23 +30,37 @@ builder.Services.Configure<JwtOptions>(config.GetSection(JwtOptions.Section));
 builder.Services.Configure<OdometerRulesOptions>(config.GetSection(OdometerRulesOptions.Section));
 builder.Services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
 builder.Services.Configure<OcrOptions>(config.GetSection(OcrOptions.Section));
-builder.Services.Configure<CompanyOptions>(config.GetSection(CompanyOptions.Section));
-builder.Services.Configure<SeedAdminOptions>(config.GetSection(SeedAdminOptions.Section));
+builder.Services.Configure<MasterOptions>(config.GetSection(MasterOptions.Section));
+builder.Services.Configure<PanelAdminOptions>(config.GetSection(PanelAdminOptions.Section));
 
 var jwt = config.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 if (jwt.SigningKey.Length < 32)
     throw new InvalidOperationException("Jwt:SigningKey must be at least 32 characters. Set it in appsettings or an environment variable.");
+if ((config.GetSection(MasterOptions.Section).Get<MasterOptions>()?.EncryptionKey ?? "").Length < 32)
+    throw new InvalidOperationException("Master:EncryptionKey must be at least 32 characters. Set it in appsettings or an environment variable.");
 
 // ---------- data ----------
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlServer(config.GetConnectionString("Default"), sql => sql.EnableRetryOnFailure()));
+builder.Services.AddSingleton<IDatabaseEngine, SqlServerEngine>();
+builder.Services.AddDbContext<PlatformDbContext>((sp, o) => sp.GetRequiredService<IDatabaseEngine>()
+    .Configure(o, config.GetConnectionString("Master") ?? "", PlatformDbContext.Schema));
+// Every request uses the database of its own client.
+builder.Services.AddDbContext<AppDbContext>((sp, o) => sp.GetRequiredService<IDatabaseEngine>()
+    // "dotnet ef" builds the model without a signed-in client.
+    .Configure(o, EF.IsDesignTime ? "Server=design-time" : sp.GetRequiredService<ICurrentClient>().Require().ConnectionString,
+        AppDbContext.Schema));
+builder.Services.AddSingleton<MasterDatabase>();
+builder.Services.AddScoped<ICurrentClient, CurrentClient>();
+builder.Services.AddScoped<IClientDirectory, ClientDirectory>();
+builder.Services.AddScoped<ClientAdminService>();
+builder.Services.AddScoped<DispatchKeyFilter>();
+builder.Services.AddSingleton<ISecretProtector, AesSecretProtector>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // ---------- core services ----------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IClock, SystemClock>();
-builder.Services.AddSingleton<CompanyTime>();
+builder.Services.AddScoped<CompanyTime>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
@@ -55,10 +70,11 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IShiftService, ShiftService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddSingleton<IReportExporter, ReportExporter>();
+builder.Services.AddScoped<IReportExporter, ReportExporter>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
@@ -83,6 +99,11 @@ builder.Services.AddControllers(o =>
         o.Filters.Add<AppExceptionFilter>();
     })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AuthorizeFolder("/Panel", Policies.Panel);
+    o.Conventions.AllowAnonymousToPage("/Panel/Login");
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -103,17 +124,28 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = ClaimTypes.Name,
             RoleClaimType = ClaimTypes.Role,
         };
+    })
+    // The panel is a website with its own cookie. App tokens do not open it, and its cookie does not open the API.
+    .AddCookie(Policies.Panel, o =>
+    {
+        o.LoginPath = "/panel/login";
+        o.AccessDeniedPath = "/panel/login";
+        o.Cookie.Name = "FleetPilot.Panel";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Strict;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Admin, p => p.RequireRole(nameof(UserRole.Admin)))
-    .AddPolicy(Policies.Driver, p => p.RequireRole(nameof(UserRole.Driver)));
+    .AddPolicy(Policies.Driver, p => p.RequireRole(nameof(UserRole.Driver)))
+    .AddPolicy(Policies.Panel, p => p.AddAuthenticationSchemes(Policies.Panel).RequireAuthenticatedUser());
 
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("login", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("RateLimit:LoginsPerMinute", 10), Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
@@ -137,15 +169,30 @@ builder.Services.AddSwaggerGen(c =>
     };
     c.AddSecurityDefinition("Bearer", scheme);
     c.AddSecurityRequirement(new OpenApiSecurityRequirement { [scheme] = [] });
+    c.AddSecurityDefinition("DispatchKey", new OpenApiSecurityScheme
+    {
+        Name = DispatchKeyFilter.Header,
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Description = "The client's dispatch API key from the panel. Only for /dispatch routes.",
+    });
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "DispatchKey" } }] = [],
+    });
     c.MapType<DateOnly>(() => new OpenApiSchema { Type = "string", Format = "date" });
 });
 
-builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
+builder.Services.AddHealthChecks().AddDbContextCheck<PlatformDbContext>();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
+
+// Tests create their own databases.
+var testing = app.Environment.IsEnvironment("Testing");
+if (!testing) app.UseMiddleware<MasterDatabaseMiddleware>();
 
 if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 {
@@ -156,12 +203,14 @@ if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<CurrentClientMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
+app.MapRazorPages();
 app.MapHealthChecks("/health");
 
-if (!app.Environment.IsEnvironment("Testing"))
-    await DbInitializer.InitializeAsync(app.Services, config.GetValue("Database:MigrateOnStartup", true));
+// Prepared before the first visitor. If it fails, the site still opens and says why.
+if (!testing) await app.Services.GetRequiredService<MasterDatabase>().PrepareAsync();
 
 app.Run();
 

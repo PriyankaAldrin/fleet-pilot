@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../auth/auth_controller.dart';
+import '../bookings/booking_widgets.dart';
+import '../bookings/bookings_controller.dart';
 import '../common/widgets.dart';
 import '../odometer/capture_odometer_screen.dart';
 import 'driver_shift_controller.dart';
@@ -15,6 +18,13 @@ class DriverHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final state = ref.watch(driverShiftProvider);
+    // Straight after signing in, ask for the vehicle and odometer. The driver can go back and do it later.
+    ref.listen(driverShiftProvider, (_, next) {
+      final auth = ref.read(authControllerProvider.notifier);
+      if (!auth.justSignedIn || next.value?.checked != true) return;
+      auth.justSignedIn = false;
+      if (next.value!.current == null) context.push('/driver/vehicles');
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(l.myShift),
@@ -27,7 +37,10 @@ class DriverHomeScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(driverShiftProvider)),
         data: (s) => RefreshIndicator(
-          onRefresh: () => ref.read(driverShiftProvider.notifier).refresh(),
+          onRefresh: () => Future.wait([
+            ref.read(driverShiftProvider.notifier).refresh(),
+            ref.read(bookingsProvider.notifier).refresh(),
+          ]),
           child: ListView(padding: const EdgeInsets.all(16), children: [
             if (s.offline) _Banner(icon: Icons.cloud_off, text: l.offlineBanner),
             if (s.failed case final failed?)
@@ -44,6 +57,8 @@ class DriverHomeScreen extends ConsumerWidget {
               _Banner(icon: Icons.sync, text: l.pendingSync(s.pending.length)),
             const SizedBox(height: 8),
             if (s.current == null) const _NoShift() else _ActiveShift(shift: s.current!),
+            const SizedBox(height: 24),
+            const DriverRides(),
           ]),
         ),
       ),

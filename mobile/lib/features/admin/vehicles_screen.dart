@@ -76,6 +76,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   bool _busy = false;
 
   bool get _isNew => widget.vehicle == null;
+  bool get _fromDispatch => widget.vehicle?.fromDispatch ?? false;
 
   Future<void> _save() async {
     setState(() => _busy = true);
@@ -117,16 +118,18 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNew ? l.newVehicle : l.editVehicle),
-        actions: [if (!_isNew) IconButton(tooltip: l.delete, icon: const Icon(Icons.delete_outline), onPressed: _delete)],
+        actions: [if (!_isNew && !_fromDispatch) IconButton(tooltip: l.delete, icon: const Icon(Icons.delete_outline), onPressed: _delete)],
       ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          fields.text(_plate, l.plateNo, field: 'plateNo', required: true),
-          fields.text(_make, l.make, field: 'make', required: true),
-          fields.text(_model, l.model, field: 'model', required: true),
-          fields.text(_year, l.year, field: 'year', required: true, keyboard: TextInputType.number, formatters: digits,
+          if (_fromDispatch) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.fromDispatchHint)),
+          fields.text(_plate, l.plateNo, field: 'plateNo', required: true, enabled: !_fromDispatch),
+          fields.text(_make, l.make, field: 'make', required: !_fromDispatch, enabled: !_fromDispatch),
+          fields.text(_model, l.model, field: 'model', required: !_fromDispatch, enabled: !_fromDispatch),
+          fields.text(_year, l.year, field: 'year', required: true, enabled: !_fromDispatch, keyboard: TextInputType.number, formatters: digits,
               validate: (v) {
+            if (_fromDispatch) return null;
             final y = int.tryParse(v);
             return y == null || y < 1980 || y > DateTime.now().year + 1 ? l.kmInvalid : null;
           }),

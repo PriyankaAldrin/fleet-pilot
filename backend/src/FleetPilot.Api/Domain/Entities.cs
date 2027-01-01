@@ -12,6 +12,15 @@ public enum ShiftStatus
     Completed = 1,
 }
 
+public enum BookingStatus
+{
+    /// <summary>Sent by dispatch, waiting for the driver to accept.</summary>
+    Assigned = 0,
+    Accepted = 1,
+    Completed = 2,
+    Cancelled = 3,
+}
+
 public interface ISoftDeletable
 {
     bool IsDeleted { get; set; }
@@ -45,6 +54,8 @@ public class Driver : IAuditable
     public int UserId { get; set; }
     public string LicenseNo { get; set; } = string.Empty;
     public DateOnly? LicenseExpiry { get; set; }
+    /// <summary>The driver's id or code in the dispatch system, used to match bookings.</summary>
+    public string? DispatchCode { get; set; }
 
     public User User { get; set; } = null!;
     public ICollection<Shift> Shifts { get; set; } = new List<Shift>();
@@ -123,6 +134,34 @@ public class Shift : IAuditable
 
     public Driver Driver { get; set; } = null!;
     public Vehicle Vehicle { get; set; } = null!;
+}
+
+/// <summary>A ride sent by the dispatch system to one driver.</summary>
+public class Booking
+{
+    public int Id { get; set; }
+    /// <summary>The dispatch system's own booking number.</summary>
+    public string Reference { get; set; } = string.Empty;
+    public int DriverId { get; set; }
+    public DateTime PickupTime { get; set; }
+    public string PickupLocation { get; set; } = string.Empty;
+    public string? DropoffLocation { get; set; }
+    public string? PassengerName { get; set; }
+    public string? PassengerPhone { get; set; }
+    public int? Passengers { get; set; }
+    public string? Notes { get; set; }
+    public BookingStatus Status { get; set; }
+    public DateTime AssignedAt { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
+    /// <summary>The shift, and so the vehicle, the driver was on when the ride was finished.</summary>
+    public int? ShiftId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    public Driver Driver { get; set; } = null!;
+    public Shift? Shift { get; set; }
 }
 
 public class RefreshToken

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/token_storage.dart';
 import '../common/widgets.dart';
 import 'auth_controller.dart';
 
@@ -13,13 +14,23 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
+  final _client = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
 
   @override
+  void initState() {
+    super.initState();
+    ref.read(tokenStorageProvider).clientCode().then((code) {
+      if (mounted && code != null && _client.text.isEmpty) _client.text = code;
+    }, onError: (_) {}); // nothing remembered: the driver types it
+  }
+
+  @override
   void dispose() {
+    _client.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -29,7 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref.read(authControllerProvider.notifier).signIn(_email.text, _password.text);
+      await ref.read(authControllerProvider.notifier).signIn(_client.text, _email.text, _password.text);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -56,16 +67,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Text(l.appTitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 32),
                     TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
+                      controller: _client,
+                      autocorrect: false,
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(labelText: l.email, border: const OutlineInputBorder()),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return l.required;
-                        if (!v.contains('@')) return l.invalidEmail;
-                        return null;
-                      },
+                      decoration: InputDecoration(labelText: l.clientCode, border: const OutlineInputBorder()),
+                      validator: (v) => v == null || v.trim().isEmpty ? l.required : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _email,
+                      autocorrect: false,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.username],
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(labelText: l.emailOrDriverNo, border: const OutlineInputBorder()),
+                      validator: (v) => v == null || v.trim().isEmpty ? l.required : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

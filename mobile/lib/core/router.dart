@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import '../features/admin/admin_shell.dart';
+import '../features/admin/bookings_screen.dart';
 import '../features/admin/dashboard_screen.dart';
 import '../features/admin/people_screens.dart';
 import '../features/admin/reports_screen.dart';
@@ -59,6 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               reviewOnly: state.uri.queryParameters['review'] == '1',
             ),
           ),
+          GoRoute(path: '/admin/bookings', builder: (_, _) => const BookingsScreen()),
           GoRoute(path: '/admin/drivers', builder: (_, _) => const DriversScreen()),
           GoRoute(path: '/admin/vehicles', builder: (_, _) => const VehiclesScreen()),
           GoRoute(path: '/admin/admins', builder: (_, _) => const AdminsScreen()),

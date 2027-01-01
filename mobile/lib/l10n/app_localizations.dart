@@ -931,6 +931,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a driver or vehicle'**
   String get pickDriverOrVehicle;
+
+  /// No description provided for @clientCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Client code'**
+  String get clientCode;
+
+  /// No description provided for @rides.
+  ///
+  /// In en, this message translates to:
+  /// **'Rides'**
+  String get rides;
+
+  /// No description provided for @myRides.
+  ///
+  /// In en, this message translates to:
+  /// **'My rides'**
+  String get myRides;
+
+  /// No description provided for @noRides.
+  ///
+  /// In en, this message translates to:
+  /// **'No rides right now'**
+  String get noRides;
+
+  /// No description provided for @newRideReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new ride'**
+  String get newRideReceived;
+
+  /// No description provided for @rideNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get rideNew;
+
+  /// No description provided for @rideAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get rideAccepted;
+
+  /// No description provided for @rideFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get rideFinished;
+
+  /// No description provided for @rideCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get rideCancelled;
+
+  /// No description provided for @acceptRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept ride'**
+  String get acceptRide;
+
+  /// No description provided for @finishRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish ride'**
+  String get finishRide;
+
+  /// No description provided for @finishRideConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this ride finished?'**
+  String get finishRideConfirm;
+
+  /// No description provided for @odometerSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer before sign out'**
+  String get odometerSignOutTitle;
+
+  /// No description provided for @signOutAfterSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Your odometer reading is saved on this phone. Sign out again once it has been sent.'**
+  String get signOutAfterSync;
+
+  /// No description provided for @dispatchCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch code (optional)'**
+  String get dispatchCode;
+
+  /// No description provided for @dispatchCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This driver\'s id in the dispatch system'**
+  String get dispatchCodeHint;
+
+  /// No description provided for @emailOrDriverNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or driver number'**
+  String get emailOrDriverNo;
+
+  /// No description provided for @driverNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver number'**
+  String get driverNo;
+
+  /// No description provided for @fromDispatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the dispatch system. Change the details there.'**
+  String get fromDispatchHint;
 }
 
 class _AppLocalizationsDelegate

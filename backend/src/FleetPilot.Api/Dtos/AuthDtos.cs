@@ -1,6 +1,6 @@
 namespace FleetPilot.Api.Dtos;
 
-public record LoginRequest(string Email, string Password);
+public record LoginRequest(string ClientCode, string Email, string Password);
 
 public record RefreshRequest(string RefreshToken);
 
@@ -11,4 +11,5 @@ public record AuthResponse(
     DateTime AccessTokenExpiresAt,
     string RefreshToken,
     DateTime RefreshTokenExpiresAt,
-    UserDto User);
+    UserDto User,
+    string ClientName);
